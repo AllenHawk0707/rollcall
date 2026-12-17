@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>太阳谷农场 · 幸运点名小农场</title>
+  <meta name="description" content="太阳谷农场：点一只在风车农场里活动的小动物，随机抽一位同学；回答正确才能加星，还有每位同学的成长档案和换肤小铺。">
+  <meta name="theme-color" content="#FBF4E1">
+  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#app" data-action="skip-main">跳到主要内容</a>
+
+  <!-- 内联 SVG 图标库 -->
+  <svg class="svg-sprite" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
+    <symbol id="i-star" viewBox="0 0 24 24">
+      <path d="M12 2.8l2.78 5.63 6.22.9-4.5 4.39 1.06 6.2L12 17l-5.56 2.92 1.06-6.2L3 9.33l6.22-.9L12 2.8Z" fill="currentColor" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/>
+    </symbol>
+    <symbol id="i-sparkle" viewBox="0 0 24 24">
+      <path d="M12 2.6c.8 5.4 2.9 7.5 8.3 8.3-5.4.8-7.5 2.9-8.3 8.3-.8-5.4-2.9-7.5-8.3-8.3 5.4-.8 7.5-2.9 8.3-8.3Z" fill="currentColor"/>
+      <path d="M19 15.2c.28 1.9.95 2.6 2.85 2.88-1.9.28-2.57.95-2.85 2.85-.28-1.9-.95-2.57-2.85-2.85 1.9-.28 2.57-.95 2.85-2.88Z" fill="currentColor"/>
+    </symbol>
+    <symbol id="i-megaphone" viewBox="0 0 24 24">
+      <path d="M3.5 10.2v3.6c0 .6.5 1.1 1.1 1.1h2.2l4.7 3.6c.7.5 1.7 0 1.7-.9V6.4c0-.9-1-1.4-1.7-.9L6.8 9.1H4.6c-.6 0-1.1.5-1.1 1.1Z"/>
+      <path d="M16.3 8.6a4.8 4.8 0 0 1 0 6.8M18.8 5.8a8.8 8.8 0 0 1 0 12.4"/>
+    </symbol>
+    <symbol id="i-shirt" viewBox="0 0 24 24">
+      <path d="M8.5 3.5 4 6 2.8 9.2l3.4 1.7 1.6-1.6v11.2h8.4V9.3l1.6 1.6 3.4-1.7L20 6l-4.5-2.5c-.9 2-2.1 3-3.5 3s-2.6-1-3.5-3Z"/>
+    </symbol>
+    <symbol id="i-gear" viewBox="0 0 24 24">
+      <path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/>
+      <circle cx="12" cy="12" r="3"/>
+    </symbol>
+    <symbol id="i-sound" viewBox="0 0 24 24">
+      <path d="M4 9.5v5h3.2l4.3 3.5V6L7.2 9.5H4Z"/>
+      <path d="M15.2 9a4.4 4.4 0 0 1 0 6M17.8 6.5a8 8 0 0 1 0 11"/>
+    </symbol>
+    <symbol id="i-sound-off" viewBox="0 0 24 24">
+      <path d="M4 9.5v5h3.2l4.3 3.5V6L7.2 9.5H4Z"/>
+      <path d="m15.5 9.5 5 5M20.5 9.5l-5 5"/>
+    </symbol>
+    <symbol id="i-dice" viewBox="0 0 24 24">
+      <rect x="3.8" y="3.8" width="16.4" height="16.4" rx="4.2"/>
+      <circle cx="8.6" cy="8.6" r="1.15" fill="currentColor" stroke="none"/>
+      <circle cx="15.4" cy="8.6" r="1.15" fill="currentColor" stroke="none"/>
+      <circle cx="12" cy="12" r="1.15" fill="currentColor" stroke="none"/>
+      <circle cx="8.6" cy="15.4" r="1.15" fill="currentColor" stroke="none"/>
+      <circle cx="15.4" cy="15.4" r="1.15" fill="currentColor" stroke="none"/>
+    </symbol>
+    <symbol id="i-pointer" viewBox="0 0 24 24">
+      <path d="M5.6 3.4 18.7 13l-5.7 1.3-2.8 5.4L5.6 3.4Z" fill="currentColor" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>
+    </symbol>
+    <symbol id="i-arrow-right" viewBox="0 0 24 24"><path d="M4.5 12h14M13 6.5l5.5 5.5L13 17.5"/></symbol>
+    <symbol id="i-arrow-left" viewBox="0 0 24 24"><path d="M19.5 12h-14M11 6.5 5.5 12 11 17.5"/></symbol>
+    <symbol id="i-arrow-down" viewBox="0 0 24 24"><path d="M12 4.5v14M6.5 13l5.5 5.5L17.5 13"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m4.5 12.5 4.8 4.8L19.6 6.8"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24">
+      <rect x="4.5" y="10" width="15" height="10.5" rx="3"/>
+      <path d="M8 10V7.5a4 4 0 0 1 8 0V10"/>
+      <circle cx="12" cy="15.3" r="1.2" fill="currentColor" stroke="none"/>
+    </symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.8" cy="10.8" r="6.4"/><path d="m16 16 4.4 4.4"/></symbol>
+    <symbol id="i-chevron-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+    <symbol id="i-undo" viewBox="0 0 24 24"><path d="M8.5 5.5 4 10l4.5 4.5"/><path d="M4 10h9.2a5.3 5.3 0 0 1 0 10.6H8.2"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.2V12l3.2 2"/></symbol>
+    <symbol id="i-book" viewBox="0 0 24 24"><path d="M4.5 5.5A2.5 2.5 0 0 1 7 3h12.5v16H7a2.5 2.5 0 0 0-2.5 2.5v-16Z"/><path d="M4.5 19.5A2.5 2.5 0 0 1 7 17h12.5"/></symbol>
+    <symbol id="i-seedling" viewBox="0 0 24 24"><path d="M12 20.5V11"/><path d="M12 11C12 7.5 9.4 5.2 5.5 5.2c0 3.7 2.4 5.8 6.5 5.8Z"/><path d="M12 8.2c.2-2.9 2.4-4.8 6-4.8 0 3.1-2.3 4.9-6 4.8Z"/></symbol>
+    <symbol id="i-users" viewBox="0 0 24 24"><path d="M15.8 19.5v-1.6a3.6 3.6 0 0 0-3.6-3.6H7.6A3.6 3.6 0 0 0 4 17.9v1.6"/><circle cx="9.9" cy="8" r="3.3"/><path d="M20 19.5v-1.3a3.1 3.1 0 0 0-2.3-3M15.4 5.2a3.1 3.1 0 0 1 0 5.9"/></symbol>
+  </svg>
+
+  <header class="site-header" id="siteHeader">
+    <div class="wrap header-inner">
+      <a class="brand" href="#/farm" aria-label="太阳谷农场 · 回到农场点名">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 48 48">
+            <rect x="2.2" y="2.2" width="43.6" height="43.6" rx="14" fill="#FFF3D0" stroke="#3E2C21" stroke-width="3"/>
+            <g stroke="#E9A93A" stroke-width="3.2" stroke-linecap="round" fill="none">
+              <path d="M24 7.4v3.8M24 36.8v3.8M7.4 24h3.8M36.8 24h3.8M12.3 12.3l2.7 2.7M33 33l2.7 2.7M35.7 12.3 33 15M15 33l-2.7 2.7"/>
+            </g>
+            <circle cx="24" cy="23.2" r="10.2" fill="#FFD35C" stroke="#3E2C21" stroke-width="3"/>
+            <circle cx="20.6" cy="21.7" r="1.45" fill="#3E2C21"/>
+            <circle cx="27.4" cy="21.7" r="1.45" fill="#3E2C21"/>
+            <path d="M20.6 26q3.4 3.4 6.8 0" fill="none" stroke="#3E2C21" stroke-width="2.4" stroke-linecap="round"/>
+          </svg>
+        </span>
+        <span class="brand-text">
+          <span class="brand-name">太阳谷农场</span>
+          <span class="brand-sub">SUNNY VALLEY FARM</span>
+        </span>
+      </a>
+
+      <nav class="main-nav" aria-label="主导航">
+        <a class="nav-link" href="#/farm" data-nav="farm">
+          <svg class="icon" aria-hidden="true"><use href="#i-megaphone"></use></svg><span>农场点名</span>
+        </a>
+        <a class="nav-link" href="#/points" data-nav="points">
+          <svg class="icon" aria-hidden="true"><use href="#i-star"></use></svg><span>积分档案</span>
+        </a>
+        <a class="nav-link" href="#/shop" data-nav="shop">
+          <svg class="icon" aria-hidden="true"><use href="#i-shirt"></use></svg><span>换肤小铺</span>
+        </a>
+      </nav>
+
+      <div class="header-tools">
+        <button class="icon-btn" id="soundToggle" type="button" data-action="toggle-sound" aria-label="关闭音效" aria-pressed="true" title="音效：开">
+          <svg class="icon icon--on" aria-hidden="true"><use href="#i-sound"></use></svg>
+          <svg class="icon icon--off" aria-hidden="true"><use href="#i-sound-off"></use></svg>
+        </button>
+        <button class="tool-btn" type="button" data-action="open-settings" aria-label="打开老师设置">
+          <svg class="icon" aria-hidden="true"><use href="#i-gear"></use></svg><span>老师设置</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main id="app" class="app-main" tabindex="-1">
+    <div class="wrap">
+      <div class="app-loading">
+        <span class="app-loading-sun" aria-hidden="true"></span>
+        <p>正在把小动物们赶进农场…</p>
+      </div>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-inner">
+      <div class="footer-brand">
+        <span class="brand-mark brand-mark--small" aria-hidden="true">
+          <svg viewBox="0 0 48 48">
+            <rect x="2.2" y="2.2" width="43.6" height="43.6" rx="14" fill="#FFF3D0" stroke="#3E2C21" stroke-width="3"/>
+            <g stroke="#E9A93A" stroke-width="3.2" stroke-linecap="round" fill="none">
+              <path d="M24 7.4v3.8M24 36.8v3.8M7.4 24h3.8M36.8 24h3.8M12.3 12.3l2.7 2.7M33 33l2.7 2.7M35.7 12.3 33 15M15 33l-2.7 2.7"/>
+            </g>
+            <circle cx="24" cy="23.2" r="10.2" fill="#FFD35C" stroke="#3E2C21" stroke-width="3"/>
+            <circle cx="20.6" cy="21.7" r="1.45" fill="#3E2C21"/>
+            <circle cx="27.4" cy="21.7" r="1.45" fill="#3E2C21"/>
+            <path d="M20.6 26q3.4 3.4 6.8 0" fill="none" stroke="#3E2C21" stroke-width="2.4" stroke-linecap="round"/>
+          </svg>
+        </span>
+        <div class="footer-brand-text">
+          <strong>太阳谷农场</strong>
+          <span>给每一次勇敢回答的小小奖励</span>
+        </div>
+      </div>
+      <nav class="footer-nav" aria-label="页脚导航">
+        <a href="#/farm">农场点名</a>
+        <a href="#/points">积分档案</a>
+        <a href="#/shop">换肤小铺</a>
+      </nav>
+      <p class="footer-note">数据保存在本机浏览器 · 换肤小铺筹备中</p>
+    </div>
+  </footer>
+
+  <div id="modalRoot"></div>
+  <div id="toastRoot" class="toast-root" role="status" aria-live="polite"></div>
+  <canvas id="confettiCanvas" class="confetti-canvas" aria-hidden="true"></canvas>
+
+  <noscript>
+    <div class="noscript-note">太阳谷农场需要开启 JavaScript 才能点名哦，请在浏览器设置中允许后刷新页面。</div>
+  </noscript>
+
+  <script src="animals.js"></script>
+  <script src="farm-art.js"></script>
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
