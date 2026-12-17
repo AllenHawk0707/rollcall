@@ -722,21 +722,19 @@
           <div class="pasture-title-wrap">
             <span class="eyebrow eyebrow--plain">ROLL CALL PASTURE · 点名牧场</span>
             <h2 id="pastureTitle">${esc(state.className)}的点名牧场</h2>
-            <p>点任意一只小动物，就会随机抽一位同学。今天已经被抽中 <strong data-stat="today-called">${calledCount}</strong> / ${STUDENT_COUNT} 位啦，<span data-called-tail>${calledCount >= STUDENT_COUNT ? '全班都被抽到过啦，太棒了！' : '还有 ' + (STUDENT_COUNT - calledCount) + ' 位在等你哦。'}</span></p>
+            <p>今日已抽中 <strong data-stat="today-called">${calledCount}</strong> / ${STUDENT_COUNT}</p>
           </div>
           <div class="pasture-tools">
             <button type="button" class="btn btn-primary" data-action="random-call">${icon('dice')} 随机抽一位</button>
-            <button type="button" class="btn btn-secondary" data-action="reshuffle-farm" title="在 3 组农场日常之间轮换">${icon('sparkle')} 换一批动物</button>
-            <span class="pasture-hint">${icon('pointer')} 点动物 = 随机抽人 · 答对才加星</span>
+            <button type="button" class="btn btn-secondary" data-action="reshuffle-farm">${icon('sparkle')} 换一批动物</button>
           </div>
         </div>
         <div class="pasture-board pasture-board--scene">
-          <div class="farm-scene farm-scene--v3" id="farmScene" aria-label="点名牧场：小动物们在各自的窝里忙活着，点任意一只都会随机抽一位同学">
+          <div class="farm-scene farm-scene--v3" id="farmScene" aria-label="点名牧场">
             ${farmArtMarkup()}
             <div class="animal-field farm-animals" id="animalField">${farmTokensHtml()}</div>
           </div>
         </div>
-        <p class="pasture-footnote">${icon('seedling')} 每只小动物都有自己的小窝和拿手好戏，也都不固定属于哪位同学；点谁都能抽人，答对才加星。换一批动物，还能看到另外几组农场日常～</p>
       </section>
     </div>`;
   }
@@ -757,7 +755,7 @@
   function studentCountText() {
     const q = pointsUi.query.trim();
     if (q) return '找到 ' + filteredStudents().length + ' 位小农夫';
-    return '共 ' + state.students.length + ' 位小农夫 · ' + (pointsUi.sort === 'points' ? '按星星从多到少' : '按名单顺序');
+    return '共 ' + state.students.length + ' 位小农夫';
   }
 
   function studentCardHtml(s) {
@@ -789,7 +787,6 @@
       return `<div class="empty-state">
         <span class="empty-state-icon">${icon('search')}</span>
         <strong>没有找到匹配的小农夫</strong>
-        <p>试试别的名字，或者把搜索词清空。</p>
         <button type="button" class="btn btn-primary btn--small" data-action="clear-search">${icon('close')} 清空搜索</button>
       </div>`;
     }
@@ -854,25 +851,21 @@
           <span class="stat-icon">${icon('star')}</span>
           <span class="stat-label">全班总星星</span>
           <strong class="stat-value">${fmtNum(total)}</strong>
-          <span class="stat-sub">累计获得，全部来自回答正确 +1</span>
         </div>
         <div class="stat-card stat-card--mint">
           <span class="stat-icon">${icon('users')}</span>
           <span class="stat-label">人均星星</span>
           <strong class="stat-value">${fmtNum(avg)}</strong>
-          <span class="stat-sub">${state.students.length} 位小农夫的平均数</span>
         </div>
         <div class="stat-card stat-card--sky">
           <span class="stat-icon">${icon('megaphone')}</span>
           <span class="stat-label">今日已被抽中</span>
           <strong class="stat-value">${calledCount}<small> / ${state.students.length}</small></strong>
-          <span class="stat-sub">今天已经被抽中的小农夫</span>
         </div>
         <div class="stat-card stat-card--peach">
           <span class="stat-icon">${icon('book')}</span>
           <span class="stat-label">成长记录</span>
           <strong class="stat-value">${fmtNum(totalRecords())}</strong>
-          <span class="stat-sub">全班累计的成长记录条数</span>
         </div>
       </section>
 
@@ -881,7 +874,6 @@
           <div class="section-head-copy">
             <span class="eyebrow eyebrow--plain">ALL FARMERS · 全班档案</span>
             <h2 id="archiveTitle">小农夫成长档案</h2>
-            <p>按名单顺序排好啦，也可以搜索名字，或者按星星多少排一排。</p>
           </div>
           <div class="archive-tools">
             <div class="search-box" role="search">
@@ -897,7 +889,6 @@
         </div>
         <div class="archive-meta">
           <span id="studentCount" aria-live="polite">${studentCountText()}</span>
-          <span class="archive-hint">${icon('pointer')} 点开卡片，查看 TA 的积分页与成长记录</span>
         </div>
         <div class="student-grid" id="studentGrid">${studentGridHtml()}</div>
       </section>
@@ -930,7 +921,6 @@
         <div class="picker-points">
           <span class="picker-points-label">现有星星</span>
           <span class="picker-points-value">${icon('star')} <strong>${fmtNum(s.points)}</strong></span>
-          <span class="picker-next">换肤功能开放后，这里会显示可解锁的皮肤</span>
         </div>
         <div class="picker-controls">
           <label class="select-field" for="shopStudentSelect">
@@ -949,7 +939,6 @@
           <div class="section-head-copy">
             <span class="eyebrow eyebrow--plain">TODAY'S MENU · 今日菜单</span>
             <h2 id="shopMenuTitle">${esc(s.name)}的换肤菜单</h2>
-            <p>菜单先留空。皮肤上架后会一款款挂到这里，到时再来挑。</p>
           </div>
           <div class="menu-badge">
             <span class="menu-badge-icon">${icon('shirt')}</span>
@@ -959,7 +948,6 @@
         <div class="empty-shelf">
           <span class="empty-shelf-icon">${icon('shirt')}</span>
           <strong>货架空空如也</strong>
-          <p>换肤功能还在路上，先留个位置给未来的新皮肤吧。</p>
           <a class="btn btn-secondary btn--small" href="#/student/${s.id}">${icon('book')} 先看 TA 的积分档案</a>
         </div>
       </section>
@@ -974,16 +962,21 @@
   // ---------- 3.4 个人积分页 ----------
 
   function historyRowHtml(event, student) {
+    const noteMap = {
+      '被幸运抽中，等待回答': '等待回答',
+      '这次不扣分': '不扣分',
+      '老师奖励入账': '老师奖励'
+    };
     let title = '老师奖励';
     let iconName = 'star';
     let cls = 'award';
-    let note = event.note || '老师奖励';
+    let note = noteMap[event.note] || event.note || '老师奖励';
     if (event.type === 'roll') {
       title = '农场抽人';
       iconName = 'megaphone';
       cls = 'roll';
-      note = event.note || '被幸运抽中，等待回答';
-      if (note === title) note = '被幸运抽中，等待回答';
+      note = noteMap[event.note] || event.note || '等待回答';
+      if (note === title) note = '等待回答';
     } else if (event.type === 'correct') {
       title = '回答正确';
       iconName = 'check';
@@ -994,8 +987,8 @@
       title = '回答错误';
       iconName = 'close';
       cls = 'wrong';
-      note = event.note || '这次不扣分';
-      if (note === title) note = '这次不扣分';
+      note = noteMap[event.note] || event.note || '不扣分';
+      if (note === title) note = '不扣分';
     } else if (event.type === 'task') {
       title = '农场小任务';
       iconName = 'seedling';
@@ -1006,8 +999,8 @@
       title = '老师奖励';
       iconName = 'star';
       cls = 'award';
-      note = event.note || '老师奖励入账';
-      if (note === title) note = '老师奖励入账';
+      note = noteMap[event.note] || event.note || '老师奖励';
+      if (note === title) note = '老师奖励';
     }
     const deltaText = event.type === 'roll'
       ? '待判定'
@@ -1041,12 +1034,7 @@
   function studentViewHtml(id) {
     const s = getStudent(id);
     if (!s) {
-      return `<div class="view view--notfound">${notFoundHtml(
-        '这位小农夫好像躲进谷仓里了…',
-        '没有找到编号为「' + (id || '?') + '」的小农夫，回积分档案重新找找吧。',
-        '#/points',
-        '回积分档案'
-      )}</div>`;
+      return `<div class="view view--notfound">${notFoundHtml('这位小农夫好像躲进谷仓里了…', '#/points', '回积分档案')}</div>`;
     }
     const index = state.students.findIndex((x) => x.id === s.id);
     const prev = state.students[(index - 1 + state.students.length) % state.students.length];
@@ -1054,12 +1042,6 @@
     const rollCalls = rollCallCount(s);
     const history = s.history.slice().sort((a, b) => b.ts - a.ts);
     const shown = history.slice(0, HISTORY_LIMIT);
-    const line = s.points > 0
-      ? '“每一颗星星都算数！” 我的星星口袋里，已经攒了 ' + fmtNum(s.points) + ' 颗星星啦！'
-      : '“每一颗星星都算数！” 我的星星口袋还是空的，快抽中我、让我回答正确吧！';
-    const scoreNote = s.points === 0
-      ? (history.length ? '还没有星星入账，回答正确就能开张' : '还没有星星入账，被抽中后回答正确就能开张')
-      : '一共 ' + fmtNum(s.points) + ' 颗星，累计 ' + history.length + ' 条成长记录';
 
     return `<div class="view view--student">
       <div class="subnav">
@@ -1078,8 +1060,7 @@
             <h1 class="profile-name" id="profileName">${esc(s.name)}</h1>
             <span class="profile-rollno">No.${pad2(s.no)}</span>
           </div>
-          <p class="profile-role">来自 ${esc(state.className)} 的小农夫</p>
-          <p class="profile-line">${esc(line)}</p>
+          <p class="profile-role">${esc(state.className)}</p>
 
           <div class="score-card">
             <div class="score-main">
@@ -1089,7 +1070,6 @@
                 <span class="score-unit">${icon('star')} 颗星星</span>
               </div>
             </div>
-            <div class="score-note">${scoreNote}</div>
           </div>
 
           <div class="profile-actions">
@@ -1127,7 +1107,6 @@
           <div class="section-head-copy">
             <span class="eyebrow eyebrow--plain">GROWTH NOTES · 成长记录</span>
             <h2 id="growthTitle">${esc(s.name)}的星星账本</h2>
-            <p>每一次答到、每一份认真，都记在这里。最近的记录排在最上面。</p>
           </div>
           <div class="record-count">
             <span class="record-count-icon">${icon('book')}</span>
@@ -1136,10 +1115,9 @@
         </div>
         ${shown.length ? '<ol class="history-list">' + shown.map((event) => historyRowHtml(event, s)).join('') + '</ol>' : `<div class="history-empty">
           <span class="history-empty-icon">${icon('seedling')}</span>
-          <div><strong>${esc(s.name)} 的星星账本还是空白的</strong><p>去农场点一只小动物，让 TA 被幸运抽中；回答正确，第一颗星星就会落进小口袋啦。</p></div>
+          <div><strong>${esc(s.name)} 的星星账本还是空白的</strong></div>
           <button type="button" class="btn btn-primary btn--small" data-action="go-farm-student" data-student-id="${s.id}">${icon('megaphone')} 去农场点动物</button>
         </div>`}
-        ${history.length > shown.length ? `<p class="history-more">${icon('sparkle')} 这里只展示最近 ${HISTORY_LIMIT} 条记录，更早的星星已经收进小账本里啦。</p>` : ''}
       </section>
 
       <div class="page-end-nav">
@@ -1149,12 +1127,11 @@
     </div>`;
   }
 
-  function notFoundHtml(title, text, href, cta) {
+  function notFoundHtml(title, href, cta) {
     return `<div class="not-found">
       <span class="not-found-icon">${icon('seedling')}</span>
       <span class="eyebrow eyebrow--plain">OOPS · 走错田埂啦</span>
       <h1>${esc(title)}</h1>
-      <p>${esc(text)}</p>
       <a class="btn btn-primary" href="${esc(href)}">${icon('arrow-left')} ${esc(cta)}</a>
     </div>`;
   }
@@ -1204,10 +1181,6 @@
     if (!document.getElementById('animalField')) return;
     const calledCount = calledTodaySet().size;
     $$('[data-stat="today-called"]').forEach((el) => { el.textContent = String(calledCount); });
-    $$('[data-stat="total-points"]').forEach((el) => { el.textContent = fmtNum(totalPoints()); });
-    $$('[data-called-tail]').forEach((el) => {
-      el.textContent = calledCount >= STUDENT_COUNT ? '全班都被抽到过啦，太棒了！' : '还有 ' + (STUDENT_COUNT - calledCount) + ' 位在等你哦。';
-    });
   }
 
   function focusAnimalToken(animalKey, options = {}) {
@@ -1357,11 +1330,6 @@
     const rollLine = isPending ? '“到！请回答老师的问题～”' : isCorrect ? '“答对啦！这颗星是你应得的。”' : '“没关系，下次继续加油！”';
     const statusText = isPending ? '等待老师判定' : isCorrect ? '已选：回答正确' : '已选：回答错误';
     const resultTitle = isPending ? '等老师来判定' : isCorrect ? '回答正确，星星 +1！' : '回答错误，不扣分';
-    const resultText = isPending
-      ? '答对点「回答正确」+1 颗星，答错点「回答错误」不扣分。选完按钮，卡片会自动收起。'
-      : isCorrect
-        ? '+1 颗星星已经装进 ' + esc(student.name) + ' 的小口袋啦。点错了可以在底部提示里点「撤销」。'
-        : '这次回答不扣分，也没有加星，' + esc(student.name) + ' 下次继续加油。点错了可以在底部提示里点「撤销」。';
     return `<div class="modal-overlay" data-modal-overlay>
       <div class="roll-modal tone-${student.theme} modal" role="dialog" aria-modal="true" aria-labelledby="rollName" tabindex="-1" data-roll-phase="${stage}">
         <button type="button" class="modal-close" data-action="close-modal" aria-label="关闭点名卡">${icon('close')}</button>
@@ -1397,7 +1365,7 @@
                 <div class="rp-number"><strong data-roll-points>${fmtNum(student.points)}</strong><span>颗</span></div>
               </div>
               <div class="rp-next">
-                <div class="rp-next-row"><span>今天已被抽中 ${calledCount} / ${STUDENT_COUNT}</span><span>回答正确 +1 颗星</span></div>
+                <div class="rp-next-row"><span>今天已被抽中 ${calledCount} / ${STUDENT_COUNT}</span></div>
                 <div class="progress-track progress-track--roll"><span data-roll-bar style="width:${Math.round(calledCount / STUDENT_COUNT * 100)}%"></span></div>
               </div>
             </div>
@@ -1422,7 +1390,6 @@
                 <span class="judge-result-icon">${isPending ? icon('clock') : isCorrect ? icon('star') : icon('seedling')}</span>
                 <div class="judge-result-copy">
                   <strong>${resultTitle}</strong>
-                  <span>${resultText}</span>
                 </div>
               </div>
             </div>
@@ -1432,8 +1399,7 @@
               <a class="btn btn-secondary btn--small" href="#/student/${student.id}">${icon('book')} TA 的积分页</a>
             </div>
             <div class="roll-foot">
-              <span class="roll-arrival-note">${isPending ? icon('clock') + ' 还没有判定，等待老师选择' : isCorrect ? icon('check') + ' 回答正确，星星 +1 已到账' : icon('close') + ' 回答错误，不扣分'}</span>
-              <button type="button" class="link-btn" data-action="undo-roll">${icon('undo')} 点错了？撤销这次点名</button>
+              <button type="button" class="link-btn" data-action="undo-roll">${icon('undo')} 撤销这次点名</button>
             </div>
           </div>
         </div>
@@ -1486,7 +1452,7 @@
     cancelRolling();
     confetti.stop();
     const trigger = options.trigger || (document.activeElement instanceof HTMLElement ? document.activeElement : null);
-    const event = makeEvent('roll', 0, '被幸运抽中，等待回答');
+    const event = makeEvent('roll', 0, '等待回答');
     chosen.history.unshift(event);
     saveState();
     rollModal = {
@@ -1511,7 +1477,7 @@
     if (!student) return;
     const event = target === 'correct'
       ? makeEvent('correct', 1, '星星 +1')
-      : makeEvent('wrong', 0, '这次不扣分');
+      : makeEvent('wrong', 0, '不扣分');
     if (target === 'correct') student.points += 1;
     student.history.unshift(event);
     rollModal.eventIds.push(event.id);
@@ -1530,7 +1496,7 @@
     if (target === 'correct') {
       sound.play('bonus');
       if (!reducedMotion) confetti.fire({ count: 72 });
-      showToast(student.name + ' 回答正确，+1 颗星！', {
+      showToast(student.name + ' 回答正确 +1 颗星', {
         icon: 'star',
         replace: true,
         duration: 5600,
@@ -1539,7 +1505,7 @@
     } else {
       confetti.stop();
       sound.play('click');
-      showToast(student.name + ' 回答错误，不扣分～', {
+      showToast(student.name + ' 回答错误 不扣分', {
         icon: 'seedling',
         replace: true,
         duration: 5600,
@@ -1574,9 +1540,9 @@
     }
     sound.play('undo');
     if (removed > 0) {
-      showToast('已撤销这次点名，' + student.name + ' 的 ' + removed + ' 颗星星原路退回。', { icon: 'undo', replace: true });
+      showToast('已撤销这次点名，退回 ' + removed + ' 颗星', { icon: 'undo', replace: true });
     } else {
-      showToast('已撤销这次点名，' + student.name + ' 这次没有加星，不用退分。', { icon: 'undo', replace: true });
+      showToast('已撤销这次点名', { icon: 'undo', replace: true });
     }
     focusAnimalToken(animalKey, { scroll: false });
   }
@@ -1607,9 +1573,9 @@
     }
     sound.play('undo');
     if (removed > 0) {
-      showToast('已撤销这次点名，' + student.name + ' 的 ' + removed + ' 颗星星原路退回。', { icon: 'undo', replace: true });
+      showToast('已撤销这次点名，退回 ' + removed + ' 颗星', { icon: 'undo', replace: true });
     } else {
-      showToast('已撤销这次点名，' + student.name + ' 已经恢复原样。', { icon: 'undo', replace: true });
+      showToast('已撤销这次点名', { icon: 'undo', replace: true });
     }
     focusAnimalToken(judged.animalKey, { scroll: false });
   }
@@ -1671,7 +1637,7 @@
         <span class="confirm-icon">${icon('lock')}</span>
         <div>
           <strong id="confirmTitle">确定清空全部积分吗？</strong>
-          <p id="confirmDesc">36 位小农夫的所有积分和成长记录都会归零，而且无法撤销。名字和班级会保留。</p>
+          <p id="confirmDesc">积分与成长记录归零，无法撤销。名单和班级保留。</p>
         </div>
       </div>
       <div class="confirm-actions">
@@ -1699,17 +1665,17 @@
     const names = parseRoster(rosterInput ? rosterInput.value : '');
     let error = '';
     if (names.length !== STUDENT_COUNT) {
-      error = '名字数量是 ' + names.length + ' 个，需要正好 ' + STUDENT_COUNT + ' 个（一位同学一行，按名单顺序）。';
+      error = '需要正好 ' + STUDENT_COUNT + ' 个名字（当前 ' + names.length + ' 个）';
     } else if (names.some((name) => name.length > 12)) {
-      error = '有名字超过了 12 个字，请检查一下是不是多填了内容。';
+      error = '有名字超过 12 个字';
     } else if (className.length > 16) {
-      error = '班级名称最多 16 个字。';
+      error = '班级名称最多 16 个字';
     }
     if (!error) {
       const seen = new Set();
       for (let i = 0; i < names.length; i++) {
         if (seen.has(names[i])) {
-          error = '名单里有重复的名字「' + names[i] + '」，请检查一下。';
+          error = '名字重复：「' + names[i] + '」';
           break;
         }
         seen.add(names[i]);
@@ -1738,7 +1704,7 @@
     if (trigger && trigger.isConnected) {
       try { trigger.focus({ preventScroll: true }); } catch (err) { trigger.focus(); }
     }
-    showToast('名单已保存，' + STUDENT_COUNT + ' 位小农夫就位！已有积分按位置保留。', { tone: 'unlock', icon: 'check' });
+    showToast('名单已保存', { tone: 'unlock', icon: 'check' });
   }
 
   function applyClearPoints() {
@@ -1755,7 +1721,7 @@
     if (trigger && trigger.isConnected) {
       try { trigger.focus({ preventScroll: true }); } catch (err) { trigger.focus(); }
     }
-    showToast('积分与成长记录已清空，全班从 0 颗星重新出发！', { tone: 'unlock', icon: 'seedling' });
+    showToast('积分与成长记录已清空', { tone: 'unlock', icon: 'seedling' });
   }
 
   function openSettingsModal(options = {}) {
@@ -1771,35 +1737,31 @@
         <div class="settings-head">
           <span class="eyebrow eyebrow--plain">TEACHER'S DESK · 老师的小抽屉</span>
           <h2 id="settingsTitle">老师设置</h2>
-          <p>名单、积分和班级设置都收在这里。修改后会自动保存在这台设备的浏览器里，刷新也不会丢。</p>
         </div>
         <div class="settings-body">
           <section class="settings-block" aria-labelledby="rosterBlockTitle">
             <div class="settings-block-head"><h3 id="rosterBlockTitle"><span class="settings-step">1</span> 名单与班级</h3><span class="settings-saved">${icon('check')} 自动保存</span></div>
             <div class="field-row">
-              <label class="field field--classname" for="classNameInput"><span class="field-label">班级名称</span><input id="classNameInput" type="text" value="${esc(state.className)}" maxlength="16" placeholder="例如：高二三班" autocomplete="off"></label>
-              <div class="field-hint">会显示在点名牧场和积分页上，最多 16 个字。</div>
+              <label class="field field--classname" for="classNameInput"><span class="field-label">班级名称</span><input id="classNameInput" type="text" value="${esc(state.className)}" maxlength="16" autocomplete="off"></label>
             </div>
             <label class="field" for="rosterInput">
-              <span class="field-label">小农夫名单 <small>按名单顺序，一位同学一行，正好 36 位</small></span>
-              <textarea id="rosterInput" rows="10" spellcheck="false" autocomplete="off" placeholder="一行一个名字，例如：&#10;杜伊依&#10;顾妙竹&#10;…">${esc(rosterText)}</textarea>
+              <span class="field-label">小农夫名单</span>
+              <textarea id="rosterInput" rows="10" spellcheck="false" autocomplete="off">${esc(rosterText)}</textarea>
             </label>
-            <div class="roster-meta"><span id="rosterCount" class="roster-count">已输入 36 / 36 个名字</span><span class="field-hint">修改名字后，积分会按位置保留给同一位同学；主题颜色也会跟着位置走。</span></div>
+            <div class="roster-meta"><span id="rosterCount" class="roster-count">已输入 36 / 36 个名字</span></div>
             <p id="rosterError" class="roster-error" role="alert" hidden></p>
           </section>
 
           <section class="settings-block settings-block--data" aria-labelledby="dataBlockTitle">
             <div class="settings-block-head"><h3 id="dataBlockTitle"><span class="settings-step">2</span> 数据管理</h3><span class="settings-saved">${icon('check')} 自动保存</span></div>
             <div class="data-row">
-              <div class="data-copy"><strong>清空全部积分</strong><p>把 36 位小农夫的积分和成长记录归零，名单和班级名称会保留。适合正式上课前使用。</p></div>
+              <div class="data-copy"><strong>清空全部积分</strong></div>
               <button type="button" class="btn btn-secondary btn--small" data-action="ask-clear">${icon('undo')} 清空积分</button>
             </div>
             <div id="confirmBox" class="confirm-box" hidden></div>
-            <p class="settings-footnote">${icon('seedling')} 数据只保存在当前浏览器（localStorage），不会上传到任何地方；换设备或清理浏览器数据后需要重新设置。</p>
           </section>
         </div>
         <div class="settings-foot">
-          <span class="settings-foot-note">${icon('sparkle')} 保存名单后立即生效，无需刷新。</span>
           <div class="settings-foot-actions">
             <button type="button" class="btn btn-secondary btn--small" data-action="close-modal">关闭</button>
             <button type="button" class="btn btn-primary btn--small" data-action="save-roster">${icon('check')} 保存名单</button>
@@ -1829,9 +1791,9 @@
     saveState();
     if (state.soundOn) {
       sound.play('click');
-      showToast('音效已开启，点名会有小提示音。', { icon: 'sound', duration: 1800 });
+      showToast('音效已开启', { icon: 'sound', duration: 1800 });
     } else {
-      showToast('音效已关闭，农场安静下来啦。', { icon: 'sound-off', duration: 1800 });
+      showToast('音效已关闭', { icon: 'sound-off', duration: 1800 });
     }
   }
 
@@ -1900,7 +1862,7 @@
         const cast = refreshFarmCast();
         field.innerHTML = farmTokensHtml();
         sound.play('shuffle');
-        showToast('换了一批动物：「' + cast.name + '」上线啦，点谁都能抽人～', { icon: 'sparkle', duration: 1800 });
+        showToast('换了一批动物：「' + cast.name + '」', { icon: 'sparkle', duration: 1800 });
         break;
       }
       case 'go-farm-student': {
