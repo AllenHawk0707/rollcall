@@ -1,0 +1,400 @@
+/* ============================================================
+   星斗抓抓机 · 手动物理扭蛋机
+   在 v8 机台样式上覆盖：玻璃机箱、可拖动抓爪、30 颗堆叠扭蛋、
+   匿名扭蛋、无页面大标题、皮肤库只留空壳。
+   ============================================================ */
+
+/* ---------- 机台布局：无大标题，玻璃机箱占满首屏 ---------- */
+.claw-page.brawl-page {
+  gap: 0;
+  padding-top: 2px;
+  padding-bottom: 18px;
+}
+.claw-cabinet {
+  position: relative;
+  padding: 14px 14px 0;
+  border-radius: 42px;
+  background:
+    radial-gradient(circle at 14% 4%, rgba(255, 255, 255, 0.38), transparent 22%),
+    linear-gradient(180deg, #ffe45c 0%, #ffc814 46%, #ff9d00 100%);
+  box-shadow:
+    0 12px 0 #030a24,
+    0 24px 0 rgba(3, 10, 36, 0.28),
+    0 40px 80px rgba(0, 0, 0, 0.38);
+}
+.claw-cabinet::after {
+  content: "";
+  position: absolute;
+  left: 34px;
+  right: 34px;
+  top: 5px;
+  height: 7px;
+  z-index: 4;
+  border-radius: 8px;
+  background: radial-gradient(circle, #fffbe0 0 2.4px, #ff7a3c 2.4px 4.6px, transparent 5px) 0 0 / 24px 7px repeat-x;
+  opacity: 0.95;
+  pointer-events: none;
+}
+.claw-scene {
+  position: relative;
+  aspect-ratio: 1480 / 820;
+  overflow: hidden;
+  border: 4px solid var(--ink);
+  border-bottom: 0;
+  border-radius: 28px 28px 0 0;
+  background:
+    radial-gradient(circle at 50% 16%, rgba(255, 249, 200, 0.92) 0%, rgba(255, 226, 92, 0.62) 13%, transparent 36%),
+    radial-gradient(ellipse at 50% 112%, rgba(3, 10, 36, 0.62), transparent 58%),
+    linear-gradient(180deg, #5de3ff 0%, #1e9dff 27%, #1356ee 57%, #081b74 100%);
+  touch-action: none;
+  cursor: ew-resize;
+  outline: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.claw-scene:focus-visible {
+  box-shadow: inset 0 0 0 4px var(--cream);
+}
+.claw-page.is-busy .claw-scene { cursor: progress; }
+
+/* 场景亮度 / 背景装饰 */
+.claw-backdrop .neon-sign { top: 4.2%; left: 3.8%; }
+.claw-backdrop .bg-sticker { top: 24%; right: 3.4%; }
+.claw-backdrop .bg-skull { top: 1.5%; right: 3.5%; opacity: 0.9; }
+.claw-backdrop .bg-hazard { z-index: 3; height: 18px; opacity: 0.96; }
+.claw-glass { z-index: 40; }
+
+/* 玻璃内的扭蛋堆：JS 逐帧写 transform，不能保留旧浮动动画 */
+.claw-field {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  background: linear-gradient(180deg, transparent 54%, rgba(3, 10, 36, 0.34) 100%);
+}
+.pile-capsule {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 2;
+  display: block;
+  line-height: 0;
+  pointer-events: none;
+  will-change: transform;
+  filter: drop-shadow(0 8px 0 rgba(3, 10, 36, 0.46)) drop-shadow(0 12px 12px rgba(3, 10, 36, 0.35));
+  transition: filter 0.16s ease;
+}
+.pile-capsule .gacha-svg { display: block; width: 100%; height: auto; overflow: visible; }
+.pile-capsule.is-target {
+  z-index: 12;
+  filter: drop-shadow(0 0 16px #fff6a8) drop-shadow(0 0 28px rgba(255, 210, 31, 0.9)) drop-shadow(0 8px 0 rgba(3, 10, 36, 0.46));
+}
+
+/* 抓爪：横向跟手（无过渡），竖向下探 / 收起保留过度 */
+.claw-rail { z-index: 30; }
+.claw-carriage {
+  left: calc(50% + var(--claw-x, 0px));
+  width: 136px;
+  transition: none;
+  will-change: left;
+}
+.claw-rope {
+  transition: height 0.36s cubic-bezier(0.3, 0.8, 0.2, 1);
+}
+.claw-rig {
+  position: relative;
+  z-index: 1;
+  width: 136px;
+}
+.claw-rig-svg {
+  position: relative;
+  z-index: 2;
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+.claw-arm {
+  transform-box: view-box;
+  transition: transform 0.2s ease;
+}
+.claw-holding {
+  display: none;
+  position: absolute;
+  left: 50%;
+  top: 48px;
+  z-index: 1;
+  width: 88px;
+  transform: translateX(-50%);
+  pointer-events: none;
+  line-height: 0;
+  filter: drop-shadow(0 5px 0 rgba(3, 10, 36, 0.4));
+}
+.claw-rail.is-holding .claw-holding { display: block; }
+.claw-holding .gacha-svg { display: block; width: 100%; height: auto; overflow: visible; }
+
+/* 出奖口：留在机台右下角的小门 */
+.claw-chute {
+  right: 2.6%;
+  bottom: 2.4%;
+  z-index: 3;
+  width: 7.2%;
+  gap: 5px;
+  opacity: 0.98;
+}
+.claw-chute-label {
+  padding: 2px 5px;
+  border: 2px solid var(--ink);
+  border-radius: 5px;
+  background: var(--yellow);
+  color: var(--ink);
+  font-family: var(--font-latin);
+  font-size: 9px;
+  font-weight: 900;
+  line-height: 1.2;
+  letter-spacing: 0.1em;
+  box-shadow: 0 2px 0 var(--ink);
+  text-shadow: none;
+}
+.claw-chute-door {
+  width: 100%;
+  height: 44px;
+  border: 4px solid var(--ink);
+  border-radius: 10px 10px 8px 8px;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.14), transparent 38%),
+    linear-gradient(180deg, #07113f 0%, #10236d 100%);
+  box-shadow: inset 0 4px 0 rgba(255, 255, 255, 0.12), 0 5px 0 rgba(3, 10, 36, 0.45);
+}
+.claw-scene-code { bottom: 11px; left: 16px; }
+
+/* ---------- 操作台：方向按住 + 下爪 + 换一批 ---------- */
+.claw-console {
+  position: relative;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  min-height: 92px;
+  padding: 12px 22px;
+  border-top: 5px solid var(--ink);
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.06), transparent 42%),
+    linear-gradient(180deg, #142a86 0%, #07123f 100%);
+}
+.console-plate {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 5px;
+  min-width: 0;
+  flex: 1 1 210px;
+}
+.console-plate-kicker {
+  color: var(--cyan);
+  font-family: var(--font-latin, var(--font-ui));
+  font-size: 10px;
+  font-weight: 900;
+  line-height: 1.2;
+  letter-spacing: 0.14em;
+  white-space: nowrap;
+}
+.console-count {
+  color: var(--cream);
+  font-family: var(--font-ui);
+  font-size: 13px;
+  font-weight: 800;
+  line-height: 1.45;
+  letter-spacing: 0.01em;
+}
+.console-count b { color: var(--yellow); font-size: 15px; }
+.claw-controls {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  flex: none;
+}
+.claw-key {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-width: 58px;
+  height: 58px;
+  padding: 0 12px;
+  margin: 0;
+  border: 4px solid var(--ink);
+  border-radius: 17px;
+  background: linear-gradient(180deg, #86f2ff 0%, #23c7ff 55%, #1598ff 100%);
+  color: var(--ink);
+  font-family: var(--font-ui);
+  font-size: 20px;
+  font-weight: 900;
+  line-height: 1;
+  box-shadow: 0 6px 0 #030a24, inset 0 3px 0 rgba(255, 255, 255, 0.55);
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: none;
+  transition: transform 0.08s ease, box-shadow 0.08s ease, filter 0.15s ease;
+}
+.claw-key .icon { width: 24px; height: 24px; }
+.claw-key:hover { filter: brightness(1.07); }
+.claw-key:active { transform: translateY(4px); box-shadow: 0 2px 0 #030a24; }
+.claw-key:focus-visible { outline: 3px solid var(--cream); outline-offset: 3px; }
+.claw-key--drop {
+  min-width: 146px;
+  padding: 0 20px;
+  background: linear-gradient(180deg, #fff47c 0%, #ffd21f 52%, #ffab00 100%);
+  font-size: 21px;
+  letter-spacing: 0.04em;
+}
+.claw-key--drop .icon { color: var(--red); width: 26px; height: 26px; }
+.claw-page.is-busy .claw-controls,
+.claw-page.is-busy .console-refill { opacity: 0.45; pointer-events: none; }
+.console-refill {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 50px;
+  padding: 0 16px;
+  margin: 0;
+  border: 4px solid var(--ink);
+  border-radius: 14px;
+  background: linear-gradient(180deg, #8df3ff 0%, #39cfff 100%);
+  color: var(--ink);
+  font-family: var(--font-ui);
+  font-size: 14px;
+  font-weight: 900;
+  line-height: 1;
+  box-shadow: 0 5px 0 #030a24;
+  cursor: pointer;
+  transition: transform 0.1s ease, box-shadow 0.1s ease, filter 0.15s ease;
+}
+.console-refill .icon { width: 19px; height: 19px; }
+.console-refill:hover { filter: brightness(1.07); transform: translateY(-2px); box-shadow: 0 7px 0 #030a24; }
+.console-refill:active { transform: translateY(2px); box-shadow: 0 2px 0 #030a24; }
+.console-refill:focus-visible { outline: 3px solid var(--cream); outline-offset: 3px; }
+
+/* ---------- 星光榜：无大标题，顶部直接是搜索 / 排序 ---------- */
+.board-page.brawl-page { padding-top: 6px; }
+.board-tools--top {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 2px 4px 16px;
+}
+.board-tools--top .search-box { flex: 0 1 280px; }
+
+/* ---------- 皮肤库：只留空壳 ---------- */
+.shop-page--shell {
+  min-height: 62vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 20px;
+  padding: 26px 20px 62px;
+}
+.shell-stage {
+  position: relative;
+  width: min(360px, 74vw);
+  aspect-ratio: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.shell-rays {
+  position: absolute;
+  inset: -20%;
+  border-radius: 50%;
+  background: repeating-conic-gradient(from 0deg at 50% 50%, rgba(255, 228, 92, 0.3) 0 8deg, transparent 8deg 24deg);
+  -webkit-mask-image: radial-gradient(circle, #000 18%, transparent 70%);
+  mask-image: radial-gradient(circle, #000 18%, transparent 70%);
+  animation: shellRays 28s linear infinite;
+  pointer-events: none;
+}
+.shell-capsule {
+  position: relative;
+  z-index: 1;
+  width: min(250px, 58vw);
+  line-height: 0;
+  filter: drop-shadow(0 16px 0 rgba(3, 10, 36, 0.46)) drop-shadow(0 0 42px rgba(255, 210, 31, 0.38));
+  animation: shellFloat 5.4s ease-in-out infinite;
+}
+.shell-capsule .gacha-svg { display: block; width: 100%; height: auto; overflow: visible; }
+.shell-lock {
+  position: absolute;
+  right: 9%;
+  bottom: 10%;
+  z-index: 2;
+  width: 64px;
+  height: 64px;
+  display: grid;
+  place-items: center;
+  border: 4px solid var(--ink);
+  border-radius: 50%;
+  background: var(--cream);
+  color: var(--ink);
+  box-shadow: 0 6px 0 var(--ink);
+  transform: rotate(8deg);
+}
+.shell-lock .icon { width: 28px; height: 28px; }
+.shell-soon {
+  margin: 0;
+  color: var(--yellow);
+  font-family: var(--font-latin, var(--font-ui));
+  font-size: clamp(25px, 3.2vw, 40px);
+  font-weight: 900;
+  line-height: 1;
+  letter-spacing: 0.06em;
+  -webkit-text-stroke: 2px var(--ink);
+  paint-order: stroke fill;
+  text-shadow: 4px 4px 0 var(--pink), 7px 7px 0 var(--ink);
+  transform: rotate(-2deg);
+}
+
+/* 空壳 / 加载等杂项 */
+@keyframes shellRays { to { transform: rotate(360deg); } }
+@keyframes shellFloat {
+  0%, 100% { transform: translateY(0) rotate(-3deg); }
+  50% { transform: translateY(-14px) rotate(3deg); }
+}
+
+@media (max-width: 1100px) {
+  .claw-cabinet { padding: 12px 12px 0; }
+  .claw-console { flex-wrap: wrap; justify-content: center; gap: 10px 14px; }
+  .console-plate { flex: 1 1 100%; flex-direction: row; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 4px 12px; }
+  .console-refill { margin-left: auto; }
+}
+@media (max-width: 760px) {
+  .claw-page.brawl-page { padding-top: 0; }
+  .claw-cabinet { padding: 8px 8px 0; border-width: 4px; border-radius: 28px; }
+  .claw-cabinet::after { left: 18px; right: 18px; top: 2px; }
+  .claw-scene { border-width: 3px; border-radius: 22px 22px 0 0; }
+  .claw-console { padding: 10px 12px; gap: 9px 10px; min-height: 0; }
+  .console-plate { flex: 1 1 100%; flex-direction: column; align-items: flex-start; gap: 3px; }
+  .console-count { font-size: 12px; }
+  .claw-controls { flex: 1 1 100%; gap: 8px; }
+  .claw-key { flex: 1 1 0; min-width: 0; height: 52px; font-size: 18px; border-radius: 14px; }
+  .claw-key--drop { flex: 1.8 1 0; min-width: 0; font-size: 18px; padding: 0 8px; }
+  .console-refill { flex: 1 1 100%; height: 44px; }
+  .claw-chute { width: 9%; right: 2%; bottom: 3%; }
+  .claw-chute-door { height: 34px; border-width: 3px; }
+  .claw-scene-code { display: none; }
+  .board-tools--top { justify-content: stretch; padding: 0 0 12px; }
+  .board-tools--top .search-box { flex: 1 1 100%; }
+  .shell-lock { width: 52px; height: 52px; }
+  .shell-lock .icon { width: 23px; height: 23px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .shell-rays, .shell-capsule { animation: none; }
+  .claw-rope, .claw-arm, .claw-key, .console-refill, .claw-carriage { transition: none; }
+}

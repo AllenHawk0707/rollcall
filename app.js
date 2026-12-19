@@ -1,9 +1,9 @@
-/* 星斗抓抓机 · 课堂开抓（纯扭蛋机台，无角色立绘）
+/* 星斗抓抓机 · 课堂开抓（纯扭蛋机台，无角色立绘、无音效、无页面标题）
  * 纯原生 JS，无外部依赖。文件结构：
  *   1. 基础工具 / 状态 / 本地存储
- *   2. 音效、彩带、Toast、弹窗
- *   3. 路由 / 扭蛋机台 / 星光榜 / 玩家卡册 / 皮肤库
- *   4. 下爪、开抓、判定、撤销
+ *   2. 彩带 / Toast / 弹窗
+ *   3. 路由 / 扭蛋机台 / 星光榜 / 玩家卡册 / 皮肤库空壳
+ *   4. 手动抓爪 / 物理堆叠 / 开抓 / 判定 / 撤销
  *   5. 老师设置（名单、清空、确认）
  *   6. 事件绑定与初始化
  */
@@ -25,7 +25,6 @@
 
   const modalRoot = document.getElementById('modalRoot');
   const toastRoot = document.getElementById('toastRoot');
-  const soundToggle = document.getElementById('soundToggle');
   const confettiCanvas = document.getElementById('confettiCanvas');
 
   const DAY = 24 * 60 * 60 * 1000;
@@ -33,72 +32,25 @@
   const reducedMotion = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
   const LEGACY_DEFAULT_CLASS_NAMES = ['彩虹班'];
 
-  /**
-   * 三批机台扭蛋，共 46 款：街头乱斗 16 款、午夜派对 15 款、星辉限定 15 款。
-   * 扭蛋不代表固定同学：每次下爪都从“今天还没被抽到”的同学里随机选一位。
-   */
+  /** 三批匿名扭蛋：机台里没有名字，只靠壳色、花纹和徽标区分。 */
   const CLAW_CASTS = [
     {
-      name: '街头乱斗',
-      code: 'STREET BRAWL',
       keys: ['cola', 'soda', 'peach', 'mint', 'lemon', 'grape', 'orange', 'berry', 'melon', 'cherry', 'lime', 'coco', 'mango', 'lychee', 'pop', 'star']
     },
     {
-      name: '午夜派对',
-      code: 'MIDNIGHT RIOT',
       keys: ['cocoa', 'vanilla', 'caramel', 'coffee', 'coconut', 'yogurt', 'pear', 'grapefruit', 'guava', 'blackcurrant', 'kiwi', 'watermelon', 'pomelo', 'passionfruit', 'midnight']
     },
     {
-      name: '星辉限定',
-      code: 'STARR LIMITED',
       keys: ['ruby', 'topaz', 'emerald', 'sapphire', 'amethyst', 'pearl', 'coral', 'onyx', 'aurora', 'nebula', 'comet', 'eclipse', 'prism', 'starr', 'galaxy']
     }
   ];
-
-  // 16 个扭蛋落点：底层 6 个、二层 5 个、三层 3 个、顶层 2 个
-  // 行距与扭蛋直径按场景比例配平，保证四层互不遮挡、名称贴片不压到下一层
-  const CAPSULE_SPOTS = [
-    { x: 10.5, y: 84.5, tilt: -4, delay: 0 },
-    { x: 26.2, y: 84.5, tilt: 3, delay: 1.1 },
-    { x: 42, y: 84.5, tilt: -2, delay: 2.2 },
-    { x: 58, y: 84.5, tilt: 4, delay: 0.6 },
-    { x: 73.8, y: 84.5, tilt: -3, delay: 1.8 },
-    { x: 89.5, y: 84.5, tilt: 2, delay: 2.8 },
-    { x: 18, y: 64, tilt: 3, delay: 1.5 },
-    { x: 34, y: 64, tilt: -3, delay: 0.3 },
-    { x: 50, y: 64, tilt: 4, delay: 2.4 },
-    { x: 66, y: 64, tilt: -4, delay: 0.9 },
-    { x: 82, y: 64, tilt: 2, delay: 1.9 },
-    { x: 29, y: 43.5, tilt: -3, delay: 2 },
-    { x: 44.5, y: 43.5, tilt: 3, delay: 0.5 },
-    { x: 60, y: 43.5, tilt: -2, delay: 1.4 },
-    { x: 41.5, y: 23, tilt: 2, delay: 2.6 },
-    { x: 58.5, y: 23, tilt: -2, delay: 0.8 }
-  ];
-
-  // 皮肤库菜单（本轮只做菜单，暂不开放兑换）
-  const SKINS = [
-    { name: '黄金壳', cost: 3, tag: 'GOLD', icon: 'crown', a: '#ffe066', b: '#ff9a1f', glow: '#fff1b8', pattern: 'stars' },
-    { name: '霓虹壳', cost: 5, tag: 'NEON', icon: 'bolt', a: '#27d9ff', b: '#7b2cff', glow: '#d3f6ff', pattern: 'stripes' },
-    { name: '街头壳', cost: 8, tag: 'STREET', icon: 'skull', a: '#ffd21f', b: '#ff3b4e', glow: '#ffe8a3', pattern: 'checker' },
-    { name: '像素壳', cost: 10, tag: 'PIXEL', icon: 'dice', a: '#9bff3d', b: '#2f7bff', glow: '#e9ffd1', pattern: 'dots' },
-    { name: '熔岩壳', cost: 15, tag: 'LAVA', icon: 'flame', a: '#ffb36b', b: '#ff4d4d', glow: '#ffd9b8', pattern: 'stripes' },
-    { name: '星辉壳', cost: 20, tag: 'STARR', icon: 'star', a: '#ffe45c', b: '#a45cff', glow: '#fff1c2', pattern: 'stars' },
-    { name: '电玩壳', cost: 25, tag: 'ARCADE', icon: 'claw', a: '#23ddff', b: '#ff5fb0', glow: '#d5f8ff', pattern: 'rings' },
-    { name: '暗夜壳', cost: 30, tag: 'NIGHT', icon: 'moon', a: '#b98aff', b: '#2b1b55', glow: '#e8d9ff', pattern: 'stars' }
-  ];
+  const PILE_SIZE = 30;
 
   let state = null;
   let pointsUi = { query: '', sort: 'roster' };
   let activeRoute = { name: 'claw', id: null };
   let rollModal = null;      // { studentId, eventIds, trigger, source, capsuleKey, phase }
   let settingsModal = null;  // { trigger, confirm, section }
-  let rolling = null;        // 抓娃娃动画状态
-  let lastJudgedRoll = null; // 最近一次已判定点名，供底部提示“撤销”
-  let lastJudgeAt = 0;       // 判定时刻，挡住双击穿透
-  let clawCastIndex = 0;
-  let eventSeq = 0;
-  let capsulePulseTimer = 0;
 
   // ============================================================
   // 1. 基础工具 / 状态 / 本地存储
@@ -227,11 +179,10 @@
     return (d.getMonth() + 1) + ' 月 ' + d.getDate() + ' 日 ' + hm;
   }
 
-  function createSeedState(soundOn) {
+  function createSeedState() {
     return {
       version: 2,
       className: DATA.defaultClassName,
-      soundOn,
       lastStudentId: '1',
       students: DATA.buildSeedStudents()
     };
@@ -285,7 +236,6 @@
     return {
       version: 2,
       className,
-      soundOn: parsed.soundOn !== false,
       lastStudentId: last,
       students
     };
@@ -302,7 +252,7 @@
         }
       } catch (err) { /* 读取失败时继续尝试下一份存档 */ }
     }
-    return createSeedState(true);
+    return createSeedState();
   }
 
   function saveState() {
@@ -353,106 +303,8 @@
   }
 
   // ============================================================
-  // 2. 音效 / 彩带 / Toast / 弹窗
+  // 2. 彩带 / Toast / 弹窗
   // ============================================================
-
-  const sound = (() => {
-    let ctx = null;
-    function ensureCtx() {
-      if (ctx) return ctx;
-      const AC = window.AudioContext || window.webkitAudioContext;
-      if (!AC) return null;
-      try { ctx = new AC(); } catch (err) { ctx = null; }
-      return ctx;
-    }
-    function tone(freq, start, dur, opts = {}) {
-      if (!state || !state.soundOn) return;
-      const c = ensureCtx();
-      if (!c) return;
-      if (c.state === 'suspended') c.resume().catch(() => {});
-      const type = opts.type || 'sine';
-      const gain = opts.gain == null ? 0.045 : opts.gain;
-      const t0 = c.currentTime + start;
-      const osc = c.createOscillator();
-      const g = c.createGain();
-      osc.type = type;
-      osc.frequency.setValueAtTime(freq, t0);
-      g.gain.setValueAtTime(0.0001, t0);
-      g.gain.exponentialRampToValueAtTime(gain, t0 + 0.018);
-      g.gain.exponentialRampToValueAtTime(0.0001, t0 + Math.max(0.06, dur));
-      osc.connect(g);
-      g.connect(c.destination);
-      osc.start(t0);
-      osc.stop(t0 + Math.max(0.06, dur) + 0.04);
-    }
-    function play(name) {
-      if (!state || !state.soundOn) return;
-      switch (name) {
-        case 'tick':
-          tone(1180, 0, 0.045, { type: 'triangle', gain: 0.014 });
-          break;
-        case 'click':
-          tone(620, 0, 0.07, { type: 'sine', gain: 0.025 });
-          break;
-        case 'call':
-          tone(523.25, 0, 0.16, { type: 'triangle', gain: 0.045 });
-          tone(659.25, 0.085, 0.16, { type: 'triangle', gain: 0.045 });
-          tone(783.99, 0.17, 0.18, { type: 'triangle', gain: 0.05 });
-          tone(1046.5, 0.28, 0.34, { type: 'sine', gain: 0.055 });
-          tone(1318.51, 0.4, 0.3, { type: 'sine', gain: 0.028 });
-          break;
-        case 'bonus':
-          tone(880, 0, 0.12, { type: 'triangle', gain: 0.04 });
-          tone(1174.66, 0.08, 0.18, { type: 'sine', gain: 0.045 });
-          tone(1567.98, 0.17, 0.22, { type: 'sine', gain: 0.025 });
-          break;
-        case 'unlock':
-          [523.25, 659.25, 783.99, 1046.5, 1318.51, 1567.98].forEach((freq, i) => {
-            tone(freq, i * 0.09, 0.32, { type: 'triangle', gain: i === 5 ? 0.05 : 0.04 });
-          });
-          tone(2093, 0.58, 0.42, { type: 'sine', gain: 0.022 });
-          break;
-        case 'undo':
-          tone(660, 0, 0.12, { type: 'sine', gain: 0.035 });
-          tone(440, 0.1, 0.2, { type: 'sine', gain: 0.035 });
-          break;
-        case 'shuffle':
-          tone(740, 0, 0.07, { type: 'triangle', gain: 0.02 });
-          tone(988, 0.07, 0.07, { type: 'triangle', gain: 0.02 });
-          tone(740, 0.14, 0.1, { type: 'triangle', gain: 0.018 });
-          break;
-        case 'whirr':
-          tone(196, 0, 0.08, { type: 'square', gain: 0.012 });
-          tone(247, 0.08, 0.08, { type: 'square', gain: 0.012 });
-          tone(294, 0.16, 0.1, { type: 'square', gain: 0.012 });
-          break;
-        case 'drop':
-          tone(330, 0, 0.1, { type: 'triangle', gain: 0.025 });
-          tone(262, 0.1, 0.12, { type: 'triangle', gain: 0.022 });
-          break;
-        case 'grab':
-          tone(140, 0, 0.08, { type: 'square', gain: 0.022 });
-          tone(880, 0.04, 0.08, { type: 'triangle', gain: 0.03 });
-          break;
-        case 'lift':
-          tone(392, 0, 0.08, { type: 'triangle', gain: 0.026 });
-          tone(523.25, 0.08, 0.1, { type: 'triangle', gain: 0.03 });
-          tone(659.25, 0.18, 0.16, { type: 'triangle', gain: 0.034 });
-          break;
-        case 'miss':
-          tone(392, 0, 0.12, { type: 'sine', gain: 0.03 });
-          tone(329.63, 0.1, 0.18, { type: 'sine', gain: 0.03 });
-          break;
-        case 'error':
-          tone(300, 0, 0.12, { type: 'square', gain: 0.018 });
-          tone(240, 0.11, 0.16, { type: 'square', gain: 0.018 });
-          break;
-        default:
-          break;
-      }
-    }
-    return { play };
-  })();
 
   const confetti = (() => {
     const COLORS = ['#27D9FF', '#FF4F9A', '#FFD43B', '#9CFF57', '#A98BFF', '#FFF6E0', '#FF8A3D', '#5FD9FF'];
@@ -597,55 +449,26 @@
     if (toastRoot) $$('.toast--action', toastRoot).forEach((toast) => toast.remove());
   }
 
-  function syncSoundButton() {
-    if (!soundToggle || !state) return;
-    soundToggle.setAttribute('aria-pressed', String(!!state.soundOn));
-    soundToggle.setAttribute('aria-label', state.soundOn ? '关闭音效' : '开启音效');
-    soundToggle.setAttribute('title', state.soundOn ? '音效：开' : '音效：关');
-  }
-
   function focusElement(el) {
     if (!el) return;
     try { el.focus({ preventScroll: true }); } catch (err) { try { el.focus(); } catch (e) { /* ignore */ } }
   }
 
-  function clearClawMarks() {
-    $$('.claw-token', appEl).forEach((token) => token.classList.remove('is-target', 'is-grabbed'));
-  }
-
-  function clearCapsulePulse() {
-    if (capsulePulseTimer) {
-      window.clearTimeout(capsulePulseTimer);
-      capsulePulseTimer = 0;
-    }
-    $$('.claw-token.is-pulse', appEl).forEach((token) => token.classList.remove('is-pulse'));
-  }
-
-  function focusCapsule(capsuleKey, options = {}) {
-    if (!capsuleKey) return;
-    clearCapsulePulse();
-    const token = appEl.querySelector('.claw-token[data-capsule-key="' + String(capsuleKey).replace(/"/g, '') + '"]');
-    if (!token) return;
-    if (options.focus) focusElement(token);
-    token.classList.add('is-pulse');
-    capsulePulseTimer = window.setTimeout(() => {
-      token.classList.remove('is-pulse');
-      capsulePulseTimer = 0;
-    }, 1500);
-  }
-
   function closeModal(options = {}) {
     const hadRoll = rollModal;
     const hadSettings = settingsModal;
-    const pendingRoll = hadRoll && hadRoll.phase === 'pending';
+    const pending = hadRoll && hadRoll.phase === 'pending';
     rollModal = null;
     settingsModal = null;
     if (modalRoot) modalRoot.innerHTML = '';
     document.body.classList.remove('modal-open');
+    if (machine) {
+      machine.paused = false;
+      machine.keys.clear();
+      machine.hold = 0;
+    }
     if (hadRoll) {
-      clearClawMarks();
-      // 未判定的点名卡被 × / Esc / 遮罩关掉时，等同“撤销这次点名”，不留下孤儿抽中记录
-      if (pendingRoll) {
+      if (pending) {
         const student = getStudent(hadRoll.studentId);
         if (student) {
           const ids = new Set(hadRoll.eventIds);
@@ -657,26 +480,15 @@
           }
         }
       }
-    }
-    if (options.fromNav || options.silent) return;
-    if (hadRoll) {
-      const trigger = hadRoll.trigger;
-      if (trigger && trigger.isConnected && hadRoll.source !== 'random') {
-        focusElement(trigger);
-      } else {
-        focusCapsule(hadRoll.capsuleKey, { focus: true });
-      }
-      if (pendingRoll) {
-        sound.play('undo');
-        showToast('已取消这次点名', { tone: 'dark', icon: 'undo' });
-      }
+      if (!options.fromNav) returnCapsule(hadRoll.capsuleKey);
+      if (options.fromNav || options.silent) return;
+      if (hadRoll.trigger && hadRoll.trigger.isConnected) focusElement(hadRoll.trigger);
+      else focusElement($('#dropClawBtn', appEl));
+      if (pending) showToast('已取消这次点名', { tone: 'dark', icon: 'undo' });
     } else if (hadSettings) {
-      const trigger = hadSettings.trigger;
-      if (trigger && trigger.isConnected) {
-        focusElement(trigger);
-      } else {
-        focusElement($('.tool-btn'));
-      }
+      if (options.fromNav || options.silent) return;
+      if (hadSettings.trigger && hadSettings.trigger.isConnected) focusElement(hadSettings.trigger);
+      else focusElement($('.settings-trigger'));
     }
   }
 
@@ -748,36 +560,16 @@
     return cast.keys.filter((key) => CAPSULES[key]);
   }
 
-  function spotsFor(count) {
-    const base = CAPSULE_SPOTS.slice(0, Math.min(count, CAPSULE_SPOTS.length)).map((spot) => Object.assign({ w: 9 }, spot));
-    if (count === 15 && base.length === 15) {
-      // 15 枚时顶层只留一枚，让它落在正中
-      base[14] = Object.assign({}, base[14], { x: 50 });
-    }
-    return base;
-  }
-
   function capsuleMarkup(key, uid) {
     const meta = CAPSULES[key] || DATA.capsuleMeta[Object.keys(CAPSULES)[0]] || {};
-    const tier = meta.tier || 'common';
-    return `<span class="gacha-art tier-${esc(tier)}" aria-hidden="true" style="--tier:${meta.tierColor || '#58d84a'};">
+    return `<span class="gacha-art tier-${esc(meta.tier || 'common')}" aria-hidden="true" style="--tier:${meta.tierColor || '#58d84a'};">
       ${gachaSvg(meta, uid || key)}
     </span>`;
-  }
-
-  function capsuleTokenHtml(key, spot) {
-    const meta = CAPSULES[key] || { name: '神秘扭蛋', tier: 'common', tierLabel: '普通款', tierColor: '#58d84a' };
-    return `<button type="button" class="gacha-token claw-token tier-${esc(meta.tier)}" data-action="roll-call" data-capsule-key="${esc(key)}" aria-label="下爪抓取扭蛋：${esc(meta.name)}（${esc(meta.tierLabel)}）" style="--x:${spot.x}%;--y:${spot.y}%;--w:${spot.w}%;--tilt:${spot.tilt}deg;--delay:${spot.delay}s;--tier:${meta.tierColor || '#58d84a'};">
-      <span class="gacha-shell" aria-hidden="true">${gachaSvg(meta, 'token-' + key)}</span>
-      <span class="gacha-name">${esc(meta.name)}</span>
-    </button>`;
   }
 
   function clawViewHtml() {
     const cast = currentCast();
     const keys = castKeys(cast);
-    const spots = spotsFor(keys.length);
-    const tokens = keys.map((key, i) => capsuleTokenHtml(key, spots[i])).join('');
     const called = calledTodaySet().size;
     const total = totalPoints();
     const stars = [
@@ -787,22 +579,9 @@
       { cls: 'bg-star--4', icon: 'star' },
       { cls: 'bg-star--5', icon: 'sparkle' }
     ].map((s) => `<span class="bg-star ${s.cls}">${icon(s.icon)}</span>`).join('');
-    return `<section class="claw-page brawl-page" aria-labelledby="clawTitle">
-      <div class="claw-head">
-        <div class="claw-head-copy">
-          <p class="eyebrow"><span class="eyebrow-bolt">${icon('bolt')}</span> STARR CLAW · CLASS BRAWL</p>
-          <h1 id="clawTitle">今天，<span class="title-pop">抓哪颗</span>？</h1>
-        </div>
-        <div class="claw-hud" aria-label="本班数据">
-          <span class="hud-chip hud-chip--class">${icon('users')} ${esc(state.className)}</span>
-          <span class="hud-chip">${icon('claw')} 已抓中 <b data-stat="today-called">${called}</b> / ${STUDENT_COUNT}</span>
-          <span class="hud-chip hud-chip--star">${icon('star')} <b data-stat="total-points">${total}</b> 颗星</span>
-          <button type="button" class="hud-go" data-action="random-call">${icon('claw')} 随机开抓</button>
-        </div>
-      </div>
-
+    return `<section class="claw-page brawl-page" aria-label="星斗抓抓机">
       <div class="claw-cabinet">
-        <div class="claw-scene" id="clawScene">
+        <div class="claw-scene" id="clawScene" role="group" tabindex="-1" aria-label="扭蛋机台：拖动玻璃或按方向键移动抓爪，按空格或点击下爪抓取">
           <div class="claw-backdrop" aria-hidden="true">
             <span class="bg-beam bg-beam--a"></span>
             <span class="bg-beam bg-beam--b"></span>
@@ -841,14 +620,15 @@
                   <path class="claw-arm claw-arm--c" d="M70 52 V 102" fill="none" stroke="#fff8e6" stroke-width="4" stroke-linecap="round"/>
                   <circle cx="70" cy="52" r="7" fill="#ff3347" stroke="#0b1233" stroke-width="4"/>
                 </svg>
+                <span class="claw-holding" data-claw-holding aria-hidden="true"></span>
               </div>
             </div>
           </div>
 
-          <div class="claw-field" id="capsuleField" role="group" aria-label="机台里的扭蛋">${tokens}</div>
+          <div class="claw-field" id="capsuleField" aria-hidden="true"></div>
 
           <div class="claw-chute" aria-hidden="true">
-            <span class="claw-chute-label">STARR</span>
+            <span class="claw-chute-label">PRIZE</span>
             <span class="claw-chute-door"></span>
           </div>
           <div class="claw-glass" aria-hidden="true"></div>
@@ -857,27 +637,15 @@
 
         <div class="claw-console">
           <div class="console-plate">
-            <span class="console-plate-kicker">BATCH ${pad2(clawCastIndex + 1)} · ${esc(cast.code)}</span>
-            <strong id="castName">${esc(cast.name)}</strong>
-            <span class="console-count"><span id="castCount">${keys.length}</span> 颗扭蛋</span>
+            <span class="console-plate-kicker" id="castKicker">BATCH ${pad2(clawCastIndex + 1)} / ${pad2(CLAW_CASTS.length)} · ${keys.length} 颗</span>
+            <span class="console-count">${esc(state.className)} · 已抓 <b data-stat="today-called">${called}</b> / ${STUDENT_COUNT} · <b data-stat="total-points">${total}</b> 颗星</span>
           </div>
-          <div class="console-joy" aria-hidden="true">
-            <span class="joy-base"></span>
-            <span class="joy-stick"></span>
-            <span class="joy-ball"></span>
-            <span class="console-led console-led--a"></span>
-            <span class="console-led console-led--b"></span>
-            <span class="console-led console-led--c"></span>
+          <div class="claw-controls" role="group" aria-label="抓爪操控">
+            <button type="button" class="claw-key" data-claw-move="-1" aria-label="按住向左移动抓爪">${icon('arrow-left')}</button>
+            <button type="button" class="claw-key claw-key--drop" id="dropClawBtn" data-action="drop-claw" aria-label="下爪抓取（空格）">${icon('claw')}<span>下爪</span></button>
+            <button type="button" class="claw-key" data-claw-move="1" aria-label="按住向右移动抓爪">${icon('arrow-right')}</button>
           </div>
-          <div class="console-actions">
-            <button type="button" class="claw-btn claw-btn--go" data-action="random-call">
-              ${icon('claw')}<span>下爪开抓</span>
-            </button>
-            <button type="button" class="claw-btn claw-btn--ghost" data-action="reshuffle-cast">
-              ${icon('dice')}<span>换一批</span>
-            </button>
-          </div>
-          <span class="console-credit" aria-hidden="true">STARR CREDIT 01</span>
+          <button type="button" class="claw-btn claw-btn--ghost console-refill" data-action="reshuffle-cast">${icon('dice')}<span>换一批</span></button>
         </div>
       </div>
     </section>`;
@@ -900,7 +668,7 @@
     const iconName = { roll: 'claw', correct: 'check', wrong: 'close', award: 'gift', task: 'book' }[type] || 'star';
     const capsule = event.capsuleKey ? CAPSULES[event.capsuleKey] : null;
     const note = historyCleanNote(type, event.note);
-    const capsuleTag = capsule ? `<span class="history-capsule" style="--top:${capsule.top};--bottom:${capsule.bottom};--accent:${capsule.accent};--tier:${capsule.tierColor};"><i aria-hidden="true"></i>${esc(capsule.name)}</span>` : '';
+    const capsuleTag = capsule ? `<span class="history-capsule" aria-hidden="true" style="--top:${capsule.top};--bottom:${capsule.bottom};--accent:${capsule.accent};--tier:${capsule.tierColor};"><i></i></span>` : '';
     let deltaText = '';
     if (type === 'roll') deltaText = '抓中';
     else if (type === 'wrong') deltaText = '不扣分';
@@ -982,22 +750,16 @@
     const total = totalPoints();
     const avg = (total / STUDENT_COUNT).toFixed(1);
     const records = totalRecords();
-    return `<section class="board-page brawl-page" aria-labelledby="boardTitle">
-      <div class="page-head">
-        <div class="page-head-copy">
-          <p class="eyebrow"><span class="eyebrow-bolt">${icon('bolt')}</span> STARR LEADERBOARD</p>
-          <h1 id="boardTitle">星光榜</h1>
-        </div>
-        <div class="board-tools">
-          <label class="search-box" for="studentSearch">
-            ${icon('search')}
-            <input id="studentSearch" type="search" placeholder="搜索玩家" value="${esc(pointsUi.query)}" autocomplete="off" aria-label="搜索玩家">
-            <button type="button" class="search-clear" data-action="clear-search" aria-label="清除搜索" ${pointsUi.query ? '' : 'hidden'}>${icon('close')}</button>
-          </label>
-          <div class="sort-switch" role="group" aria-label="排序方式">
-            <button type="button" class="sort-btn" data-action="sort" data-sort="roster" aria-pressed="${pointsUi.sort === 'roster'}">按名单</button>
-            <button type="button" class="sort-btn" data-action="sort" data-sort="points" aria-pressed="${pointsUi.sort === 'points'}">按星光</button>
-          </div>
+    return `<section class="board-page brawl-page" aria-label="星光榜">
+      <div class="board-tools board-tools--top">
+        <label class="search-box" for="studentSearch">
+          ${icon('search')}
+          <input id="studentSearch" type="search" placeholder="搜索玩家" value="${esc(pointsUi.query)}" autocomplete="off" aria-label="搜索玩家">
+          <button type="button" class="search-clear" data-action="clear-search" aria-label="清除搜索" ${pointsUi.query ? '' : 'hidden'}>${icon('close')}</button>
+        </label>
+        <div class="sort-switch" role="group" aria-label="排序方式">
+          <button type="button" class="sort-btn" data-action="sort" data-sort="roster" aria-pressed="${pointsUi.sort === 'roster'}">按名单</button>
+          <button type="button" class="sort-btn" data-action="sort" data-sort="points" aria-pressed="${pointsUi.sort === 'points'}">按星光</button>
         </div>
       </div>
 
@@ -1116,70 +878,26 @@
     </section>`;
   }
 
-  function resolveShopStudent(id) {
-    return getStudent(id) || getStudent(state.lastStudentId) || state.students[0] || null;
-  }
-
-  function skinCardHtml(skin) {
-    return `<article class="skin-card" style="--skin-a:${skin.a};--skin-b:${skin.b};--skin-glow:${skin.glow};">
-      <div class="skin-preview">
-        <span class="skin-rays" aria-hidden="true"></span>
-        <span class="skin-capsule" aria-hidden="true">${gachaSvg({ key: skin.tag, top: skin.a, bottom: skin.b, accent: skin.glow, emblem: skin.icon, pattern: skin.pattern }, 'skin-' + skin.tag)}</span>
-        <span class="skin-tag">${skin.tag}</span>
-        <span class="skin-soon">${icon('lock')} COMING SOON</span>
-      </div>
-      <div class="skin-body">
-        <div class="skin-title-row">
-          <h2>${skin.name}</h2>
-          <span class="skin-price">${icon('star')} ${skin.cost}</span>
-        </div>
-        <button type="button" class="skin-btn" disabled>${icon('lock')} 未开放</button>
-      </div>
-    </article>`;
-  }
-
   function shopViewHtml() {
-    const student = resolveShopStudent(activeRoute.id);
-    if (!student) return notFoundHtml();
-    const options = state.students.map((s) => `<option value="${esc(s.id)}" ${s.id === student.id ? 'selected' : ''}>${esc(s.name)}</option>`).join('');
-    return `<section class="shop-page brawl-page" aria-labelledby="shopTitle">
-      <div class="page-head">
-        <div class="page-head-copy">
-          <p class="eyebrow"><span class="eyebrow-bolt">${icon('bolt')}</span> STARR SHELLS · COMING SOON</p>
-          <h1 id="shopTitle">皮肤库</h1>
-        </div>
-        <div class="shop-wallet">
-          <div class="wallet-pick">
-            <label for="shopStudentSelect">玩家</label>
-            <div class="select-wrap">
-              <select id="shopStudentSelect" aria-label="选择玩家">${options}</select>
-              ${icon('chevron-down')}
-            </div>
-          </div>
-          <div class="wallet-balance">
-            <span class="wallet-coin">${icon('star')}</span>
-            <div><small>可用星星</small><strong id="shopStars">${student.points}</strong></div>
-          </div>
-        </div>
+    return `<section class="shop-page shop-page--shell brawl-page" aria-label="皮肤库">
+      <div class="shell-stage" aria-hidden="true">
+        <span class="shell-rays"></span>
+        <div class="shell-capsule">${gachaSvg({ key: 'shell', top: '#ffd21f', bottom: '#7b2cff', accent: '#fff8e6', emblem: 'star', pattern: 'stars' }, 'shop-shell')}</div>
+        <span class="shell-lock">${icon('lock')}</span>
       </div>
-      <div class="skin-grid">${SKINS.map(skinCardHtml).join('')}</div>
+      <p class="shell-soon">COMING SOON</p>
     </section>`;
   }
 
   function renderApp(options = {}) {
-    if (rolling) cancelClawAnimation();
     if (rollModal || settingsModal) closeModal({ fromNav: true, silent: true });
-    clearCapsulePulse();
+    cleanupMachine();
     activeRoute = parseRoute(location.hash);
     updateNav(activeRoute);
     const keepScroll = !!options.keepScroll;
     const scrollY = window.scrollY;
 
     if (activeRoute.name === 'student' && getStudent(activeRoute.id)) {
-      state.lastStudentId = String(activeRoute.id);
-      saveState();
-    }
-    if (activeRoute.name === 'shop' && getStudent(activeRoute.id)) {
       state.lastStudentId = String(activeRoute.id);
       saveState();
     }
@@ -1193,6 +911,7 @@
     appEl.innerHTML = `<div class="wrap">${html}</div>`;
     document.title = routeTitle(activeRoute);
     syncHeaderStats();
+    if (activeRoute.name === 'claw') initMachine();
     if (keepScroll) window.scrollTo(0, scrollY);
     else window.scrollTo(0, 0);
   }
@@ -1213,24 +932,20 @@
   // 4. 抓娃娃 / 点名 / 判定 / 撤销
   // ============================================================
 
-  function resetClawRail() {
-    const rail = $('#clawRail', appEl);
-    if (!rail) return;
-    rail.classList.remove('is-diving', 'is-closed', 'is-lifting');
-    rail.style.setProperty('--claw-x', '0px');
-    rail.style.setProperty('--claw-y', '0px');
-  }
+  // ============================================================
+  // 4. 手动抓爪 / 物理堆叠 / 开抓 / 判定 / 撤销
+  // ============================================================
 
-  function cancelClawAnimation() {
-    if (!rolling) return;
-    rolling.timers.forEach((id) => window.clearTimeout(id));
-    rolling = null;
-    const page = appEl.querySelector('.claw-page');
-    if (page) page.classList.remove('is-busy');
-    const scene = $('#clawScene', appEl);
-    if (scene) scene.removeAttribute('aria-busy');
-    resetClawRail();
-    clearClawMarks();
+  const CAPSULE_FILL = 0.7455; // 扭蛋圆壳占 SVG 宽度比例
+  const CLAW_GRAB_OFFSET = 161; // 空载抓爪中心到场景顶部的距离
+  let machine = null;
+  let lastJudgedRoll = null;
+  let lastJudgeAt = 0;
+  let clawCastIndex = 0;
+  let eventSeq = 0;
+
+  function clampValue(value, lo, hi) {
+    return Math.max(lo, Math.min(hi, value));
   }
 
   function pickNextStudent() {
@@ -1241,108 +956,504 @@
     return source[Math.floor(Math.random() * source.length)];
   }
 
-  function startClawCall(trigger, source) {
-    if (rolling) return;
-    if (Date.now() - lastJudgeAt < 380) return;
+  function cleanupMachine() {
+    if (!machine) return;
+    const m = machine;
+    machine = null;
+    m.active = false;
+    m.dead = true;
+    if (m.raf) cancelAnimationFrame(m.raf);
+    if (m.abort) m.abort.abort();
+    (m.timers || []).forEach((id) => window.clearTimeout(id));
+    m.bodies = [];
+    m.holding = null;
+  }
+
+  function buildPileKeys(cast) {
+    const keys = castKeys(cast);
+    const list = [];
+    for (let i = 0; i < PILE_SIZE; i++) list.push(keys[i % keys.length]);
+    for (let i = list.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      const tmp = list[i]; list[i] = list[j]; list[j] = tmp;
+    }
+    return list;
+  }
+
+  function spawnBody(key, x, y, vx, vy, angle, va) {
+    const m = machine;
+    if (!m) return null;
+    const meta = CAPSULES[key];
+    if (!meta) return null;
+    const node = document.createElement('span');
+    node.className = 'pile-capsule tier-' + esc(meta.tier || 'common');
+    node.style.width = ((m.r * 2) / CAPSULE_FILL).toFixed(1) + 'px';
+    node.style.setProperty('--tier', meta.tierColor || '#58d84a');
+    node.dataset.key = key;
+    node.innerHTML = gachaSvg(meta, 'pile-' + (++eventSeq) + '-' + key);
+    m.field.appendChild(node);
+    const body = {
+      key, node,
+      x, y,
+      vx: vx == null ? 0 : vx,
+      vy: vy == null ? 0 : vy,
+      angle: angle == null ? (Math.random() - 0.5) * 28 : angle,
+      va: va == null ? (Math.random() - 0.5) * 130 : va,
+      asleep: false,
+      sleepHits: 0
+    };
+    m.bodies.push(body);
+    return body;
+  }
+
+  function wakePile() {
+    const m = machine;
+    if (!m) return;
+    m.idleSince = performance.now();
+    for (let i = 0; i < m.bodies.length; i++) {
+      m.bodies[i].asleep = false;
+      m.bodies[i].sleepHits = 0;
+    }
+  }
+
+  function freezePile() {
+    const m = machine;
+    if (!m) return;
+    let changed = false;
+    for (let i = 0; i < m.bodies.length; i++) {
+      const b = m.bodies[i];
+      if (b.asleep) continue;
+      b.asleep = true;
+      b.sleepHits = 0;
+      b.vx = 0;
+      b.vy = 0;
+      b.va = 0;
+      changed = true;
+    }
+    if (changed) renderMachine();
+  }
+
+  function initPile(keys) {
+    const m = machine;
+    if (!m) return;
+    m.bodies = [];
+    m.field.innerHTML = '';
+    const r = m.r;
+    const left = m.bounds.left + r;
+    const right = m.bounds.right - r;
+    const usable = Math.max(1, right - left);
+    const rows = 3;
+    const perRow = Math.ceil(keys.length / rows);
+    keys.forEach((key, i) => {
+      const row = Math.floor(i / perRow);
+      const col = i % perRow;
+      const ratio = perRow > 1 ? col / (perRow - 1) : 0.5;
+      const x = clampValue(left + ratio * usable + (Math.random() - 0.5) * r * 0.3, left, right);
+      const y = -r - 30 - row * (2 * r + 20) - Math.random() * r * 0.35;
+      spawnBody(key, x, y, (Math.random() - 0.5) * 110, 90 + Math.random() * 90);
+    });
+  }
+
+  function updateCastKicker() {
+    const kicker = $('#castKicker', appEl);
+    if (!kicker) return;
+    kicker.textContent = 'BATCH ' + pad2(clawCastIndex + 1) + ' / ' + pad2(CLAW_CASTS.length) + ' · ' + castKeys(currentCast()).length + ' 颗';
+  }
+
+  function resetClawState(full) {
+    const m = machine;
+    if (!m) return;
+    m.rail.classList.remove('is-diving', 'is-closed', 'is-lifting', 'is-holding');
+    m.rail.style.setProperty('--claw-y', '0px');
+    const hold = $('[data-claw-holding]', m.rail);
+    if (hold) hold.innerHTML = '';
+    m.holding = null;
+    if (full) {
+      m.keys.clear();
+      m.hold = 0;
+      m.dragging = false;
+      m.dragId = null;
+      $$('.pile-capsule.is-target', m.field).forEach((node) => node.classList.remove('is-target'));
+    }
+  }
+
+  function renderHolding(key) {
+    const m = machine;
+    if (!m) return;
+    const hold = $('[data-claw-holding]', m.rail);
+    if (!hold) return;
+    hold.innerHTML = gachaSvg(CAPSULES[key] || {}, 'hold-' + key);
+  }
+
+  function machineLater(ms, fn) {
+    const m = machine;
+    if (!m) return;
+    const id = window.setTimeout(() => {
+      if (machine !== m || !m.active || m.dead) return;
+      fn();
+    }, ms);
+    m.timers.push(id);
+  }
+
+  function initMachine() {
+    cleanupMachine();
     if (activeRoute.name !== 'claw') return;
     const scene = $('#clawScene', appEl);
     const field = $('#capsuleField', appEl);
-    if (!scene || !field) return;
-    const tokens = $$('.claw-token', field);
-    if (!tokens.length) return;
-    const student = pickNextStudent();
-    if (!student) return;
+    const rail = $('#clawRail', appEl);
+    if (!scene || !field || !rail) return;
+    const W = Math.max(380, Math.round(scene.clientWidth || 1280));
+    const H = Math.max(300, Math.round(scene.clientHeight || W * 0.58));
+    const r = Math.round(clampValue(W * 0.038, 26, 54));
+    const chute = Math.round(clampValue(W * 0.077, 74, 108));
+    const m = {
+      scene, field, rail, W, H, r,
+      bounds: { left: 16, right: W - chute - 4, floor: H - 18 },
+      bodies: [],
+      clawX: W / 2,
+      minX: 0,
+      maxX: 0,
+      holding: null,
+      busy: false,
+      paused: false,
+      dragging: false,
+      dragId: null,
+      dragX: 0,
+      hold: 0,
+      holdId: null,
+      keys: new Set(),
+      timers: [],
+      active: true,
+      dead: false,
+      idleSince: performance.now(),
+      lastTs: 0,
+      raf: 0,
+      drop: null,
+      abort: new AbortController()
+    };
+    m.minX = m.bounds.left + r + 10;
+    m.maxX = m.bounds.right - r - 10;
+    m.clawX = clampValue(m.clawX, m.minX, m.maxX);
+    m.dragX = m.clawX;
+    machine = m;
+    initPile(buildPileKeys(currentCast()));
+    updateCastKicker();
+    bindMachine(m);
+    renderMachine();
+    m.lastTs = performance.now();
+    m.raf = requestAnimationFrame(machineTick);
+  }
 
-    let target = null;
-    if (source === 'token' && trigger) target = trigger.closest ? trigger.closest('.claw-token') : null;
-    if (!target) target = tokens[Math.floor(Math.random() * tokens.length)];
-    if (!target) return;
-    const capsuleKey = target.dataset.capsuleKey;
-    forgetLastJudgedRoll();
-    clearCapsulePulse();
-    clearClawMarks();
-    resetClawRail();
+  function bindMachine(m) {
+    const scene = m.scene;
+    const signal = m.abort.signal;
+    const pointToClaw = (event) => {
+      const rect = scene.getBoundingClientRect();
+      if (!rect.width) return;
+      m.dragX = clampValue(((event.clientX - rect.left) / rect.width) * m.W, m.minX, m.maxX);
+    };
+    scene.addEventListener('pointerdown', (event) => {
+      if (machine !== m || m.busy || m.paused || rollModal || settingsModal) return;
+      if (event.pointerType === 'mouse' && event.button !== 0) return;
+      pointToClaw(event);
+      m.dragging = true;
+      m.dragId = event.pointerId;
+      m.clawX = m.dragX;
+      try { scene.setPointerCapture(event.pointerId); } catch (err) { /* ignore */ }
+      try { scene.focus({ preventScroll: true }); } catch (err) { /* ignore */ }
+      event.preventDefault();
+    }, { signal });
+    scene.addEventListener('pointermove', (event) => {
+      if (machine !== m || !m.dragging || event.pointerId !== m.dragId) return;
+      pointToClaw(event);
+    }, { signal });
+    const endDrag = (event) => {
+      if (!m.dragging) return;
+      if (event && m.dragId != null && event.pointerId !== m.dragId) return;
+      if (event && Number.isFinite(event.clientX)) pointToClaw(event);
+      m.dragging = false;
+      m.dragId = null;
+      m.clawX = clampValue(m.dragX, m.minX, m.maxX);
+    };
+    scene.addEventListener('pointerup', endDrag, { signal });
+    scene.addEventListener('pointercancel', endDrag, { signal });
+    scene.addEventListener('lostpointercapture', () => { m.dragging = false; m.dragId = null; }, { signal });
+  }
+
+  function findDropTarget() {
+    const m = machine;
+    let best = null;
+    let bestScore = Infinity;
+    const reach = m.r * 1.52;
+    for (let i = 0; i < m.bodies.length; i++) {
+      const b = m.bodies[i];
+      if (b.y < m.H * 0.34) continue;
+      const dx = Math.abs(b.x - m.clawX);
+      if (dx > reach) continue;
+      const score = dx * 1.3 + b.y * 0.04;
+      if (score < bestScore) {
+        best = b;
+        bestScore = score;
+      }
+    }
+    return best;
+  }
+
+  function dropClaw() {
+    const m = machine;
+    if (!m || !m.active || m.busy || m.paused) return;
+    if (rollModal || settingsModal || activeRoute.name !== 'claw') return;
+    if (Date.now() - lastJudgeAt < 380) return;
+    m.busy = true;
+    m.hold = 0;
+    m.keys.clear();
+    m.dragging = false;
+    const page = appEl.querySelector('.claw-page');
+    if (page) page.classList.add('is-busy');
+    m.scene.setAttribute('aria-busy', 'true');
+    const target = findDropTarget();
+    const dropY = target
+      ? clampValue(target.y - CLAW_GRAB_OFFSET, 12, m.H - 140)
+      : clampValue(m.H - 250, 12, m.H - 140);
+    m.drop = { target, dropY, key: target ? target.key : null };
+    resetClawState(true);
+    if (target) target.node.classList.add('is-target');
+    m.clawX = clampValue(m.clawX, m.minX, m.maxX);
+    m.rail.classList.add('is-diving');
+    m.rail.style.setProperty('--claw-y', Math.round(dropY) + 'px');
 
     if (reducedMotion) {
-      openRollCall({ studentId: student.id, trigger, source, capsuleKey });
+      if (target) {
+        const idx = m.bodies.indexOf(target);
+        if (idx >= 0) m.bodies.splice(idx, 1);
+        target.node.remove();
+        wakePile();
+        const gotKey = target.key;
+        m.busy = false;
+        if (page) page.classList.remove('is-busy');
+        m.scene.removeAttribute('aria-busy');
+        resetClawState(true);
+        openRollCall({ trigger: $('#dropClawBtn', appEl), source: 'claw', capsuleKey: gotKey });
+      } else {
+        m.busy = false;
+        if (page) page.classList.remove('is-busy');
+        m.scene.removeAttribute('aria-busy');
+        resetClawState(true);
+        showToast('抓空了，再挪一下爪', { tone: 'dark', icon: 'claw', duration: 2200 });
+      }
       return;
     }
 
-    const capsule = target.querySelector('.gacha-shell') || target;
-    const rect = capsule.getBoundingClientRect();
-    const srect = scene.getBoundingClientRect();
-    const targetX = rect.left + rect.width / 2 - (srect.left + srect.width / 2);
-    const targetY = rect.top + rect.height * 0.52;
-    const drop = Math.max(24, Math.round(targetY - srect.top - 200));
-    const rail = $('#clawRail', appEl);
-
-    rolling = {
-      studentId: student.id,
-      trigger,
-      source,
-      capsuleKey,
-      timers: []
-    };
-    const page = appEl.querySelector('.claw-page');
-    if (page) page.classList.add('is-busy');
-    scene.setAttribute('aria-busy', 'true');
-    target.classList.add('is-target');
-    if (rail) rail.style.setProperty('--claw-x', Math.round(targetX) + 'px');
-    sound.play('whirr');
-
-    const schedule = (ms, fn) => {
-      const id = window.setTimeout(() => {
-        if (!rolling) return;
-        fn();
-      }, ms);
-      if (rolling) rolling.timers.push(id);
-    };
-
-    schedule(320, () => {
-      if (!rail) return;
-      rail.style.setProperty('--claw-y', drop + 'px');
-      rail.classList.add('is-diving');
-      sound.play('drop');
-    });
-    schedule(670, () => {
-      if (rail) rail.classList.add('is-closed');
-      target.classList.add('is-grabbed');
-      sound.play('grab');
-    });
-    schedule(940, () => {
-      if (!rail) return;
-      rail.classList.remove('is-diving');
-      rail.style.setProperty('--claw-y', '0px');
-      rail.classList.add('is-lifting');
-      sound.play('lift');
-    });
-    schedule(1230, () => {
-      const current = rolling;
-      if (!current) return;
-      rolling = null;
-      if (rail) {
-        rail.classList.remove('is-diving', 'is-closed', 'is-lifting');
-        rail.style.setProperty('--claw-x', '0px');
-        rail.style.setProperty('--claw-y', '0px');
-      }
-      if (page) page.classList.remove('is-busy');
-      scene.removeAttribute('aria-busy');
-      clearClawMarks();
-      openRollCall({
-        studentId: current.studentId,
-        trigger: current.trigger,
-        source: current.source,
-        capsuleKey: current.capsuleKey
+    machineLater(450, () => {
+      m.rail.classList.add('is-closed');
+      const t = m.drop && m.drop.target;
+      if (!t) return;
+      const idx = m.bodies.indexOf(t);
+      if (idx >= 0) m.bodies.splice(idx, 1);
+      t.node.remove();
+      wakePile();
+      const radius = m.r * 3.25;
+      m.bodies.forEach((b) => {
+        const dx = b.x - t.x;
+        const dy = b.y - t.y;
+        const dist = Math.hypot(dx, dy) || 1;
+        if (dist >= radius) return;
+        const force = (1 - dist / radius) * 230;
+        b.vx += (dx / dist) * force * 0.7;
+        b.vy -= force * 0.64;
+        b.va += (dx >= 0 ? 1 : -1) * force * 0.55;
       });
+      m.holding = t.key;
+      renderHolding(t.key);
+      m.rail.classList.add('is-holding');
     });
+
+    machineLater(760, () => {
+      m.rail.classList.remove('is-diving');
+      m.rail.classList.add('is-lifting');
+      m.rail.style.setProperty('--claw-y', '0px');
+    });
+
+    machineLater(1100, () => {
+      const gotKey = m.holding;
+      m.busy = false;
+      resetClawState(true);
+      if (page) page.classList.remove('is-busy');
+      m.scene.removeAttribute('aria-busy');
+      if (!gotKey) {
+        showToast('抓空了，再挪一下爪', { tone: 'dark', icon: 'claw', duration: 2200 });
+        focusElement($('#dropClawBtn', appEl));
+        return;
+      }
+      openRollCall({ trigger: $('#dropClawBtn', appEl), source: 'claw', capsuleKey: gotKey });
+    });
+  }
+
+  function returnCapsule(key) {
+    const m = machine;
+    if (!m || !m.active || m.dead) return;
+    const keys = castKeys(currentCast());
+    const k = key && CAPSULES[key] ? key : keys[Math.floor(Math.random() * keys.length)];
+    const minX = m.bounds.left + m.r + 2;
+    const maxX = m.bounds.right - m.r - 2;
+    const x = minX + Math.random() * Math.max(1, maxX - minX);
+    spawnBody(k, x, -m.r - 18, (Math.random() - 0.5) * 50, 120 + Math.random() * 80);
+    wakePile();
+  }
+
+  function stepPhysics(dt) {
+    const m = machine;
+    if (!m) return;
+    const bodies = m.bodies;
+    const count = bodies.length;
+    if (!count) return;
+    const steps = 2;
+    const h = dt / steps;
+    const r = m.r;
+    const minDist = r * 2;
+    const left = m.bounds.left + r;
+    const right = m.bounds.right - r;
+    const floor = m.bounds.floor - r;
+    for (let s = 0; s < steps; s++) {
+      for (let i = 0; i < count; i++) {
+        const b = bodies[i];
+        if (b.asleep) continue;
+        b.vy += 2300 * h;
+        b.x += b.vx * h;
+        b.y += b.vy * h;
+        b.angle += b.va * h;
+        b.vx *= 0.999;
+        b.va *= 0.986;
+      }
+      for (let iter = 0; iter < 8; iter++) {
+        for (let i = 0; i < count; i++) {
+          const a = bodies[i];
+          for (let j = i + 1; j < count; j++) {
+            const b = bodies[j];
+            if (a.asleep && b.asleep) continue;
+            let dx = b.x - a.x;
+            let dy = b.y - a.y;
+            let d2 = dx * dx + dy * dy;
+            if (d2 >= minDist * minDist) continue;
+            if (a.asleep) { a.asleep = false; a.sleepHits = 0; }
+            if (b.asleep) { b.asleep = false; b.sleepHits = 0; }
+            if (d2 < 0.0001) { dx = (i % 2 ? 1 : -1) * 0.1; dy = -0.1; d2 = 0.02; }
+            const dist = Math.sqrt(d2);
+            const nx = dx / dist;
+            const ny = dy / dist;
+            const overlap = minDist - dist;
+            const push = overlap * 0.5;
+            a.x -= nx * push;
+            a.y -= ny * push;
+            b.x += nx * push;
+            b.y += ny * push;
+            const vn = (b.vx - a.vx) * nx + (b.vy - a.vy) * ny;
+            if (vn < 0) {
+              const jimp = -(1 + 0.08) * vn * 0.5;
+              a.vx -= jimp * nx;
+              a.vy -= jimp * ny;
+              b.vx += jimp * nx;
+              b.vy += jimp * ny;
+              const tx = -ny;
+              const ty = nx;
+              const vt = (b.vx - a.vx) * tx + (b.vy - a.vy) * ty;
+              const jt = vt * 0.35;
+              a.vx += jt * tx;
+              a.vy += jt * ty;
+              b.vx -= jt * tx;
+              b.vy -= jt * ty;
+              a.va -= jt * 1.4;
+              b.va += jt * 1.4;
+            }
+          }
+        }
+        for (let i = 0; i < count; i++) {
+          const b = bodies[i];
+          if (b.asleep) continue;
+          if (b.x < left) {
+            b.x = left;
+            if (b.vx < 0) b.vx = -b.vx * 0.24;
+            b.va *= 0.82;
+          } else if (b.x > right) {
+            b.x = right;
+            if (b.vx > 0) b.vx = -b.vx * 0.24;
+            b.va *= 0.82;
+          }
+          if (b.y > floor) {
+            b.y = floor;
+            if (b.vy > 0) b.vy = Math.abs(b.vy) > 85 ? -b.vy * 0.1 : 0;
+            b.vx *= 0.82;
+            b.va *= 0.8;
+            if (Math.abs(b.vx) < 5) b.vx = 0;
+          }
+          // Calm a settled pile: small residual motion should not keep the stack shuffling for seconds.
+          if (Math.abs(b.vx) < 16) b.vx *= 0.95;
+          if (Math.abs(b.vy) < 26) b.vy *= 0.95;
+          if (Math.abs(b.va) < 28) b.va *= 0.94;
+          b.vx = clampValue(b.vx, -1500, 1500);
+          b.vy = clampValue(b.vy, -2400, 2600);
+          b.va = clampValue(b.va, -460, 460);
+        }
+        for (let i = 0; i < count; i++) {
+          const b = bodies[i];
+          if (b.asleep) continue;
+          if (Math.hypot(b.vx, b.vy) < 20 && Math.abs(b.va) < 30) {
+            b.sleepHits += 1;
+            if (b.sleepHits >= 18) {
+              b.asleep = true;
+              b.vx = 0;
+              b.vy = 0;
+              b.va = 0;
+            }
+          } else {
+            b.sleepHits = 0;
+          }
+        }
+      }
+    }
+  }
+
+  function renderMachine() {
+    const m = machine;
+    if (!m) return;
+    for (let i = 0; i < m.bodies.length; i++) {
+      const b = m.bodies[i];
+      const half = (m.r * 2) / CAPSULE_FILL / 2;
+      b.node.style.transform = 'translate3d(' + (b.x - half).toFixed(1) + 'px,' + (b.y - half).toFixed(1) + 'px,0) rotate(' + b.angle.toFixed(2) + 'deg)';
+    }
+    m.rail.style.setProperty('--claw-x', (m.clawX - m.W / 2).toFixed(1) + 'px');
+  }
+
+  function machineTick(ts) {
+    const m = machine;
+    if (!m || m.dead) return;
+    const elapsed = (ts - m.lastTs) / 1000;
+    m.lastTs = ts;
+    const dt = clampValue(Number.isFinite(elapsed) ? elapsed : 0.016, 0, 0.032);
+    if (!m.paused && !m.busy && !rollModal && !settingsModal) {
+      let dir = 0;
+      if (m.keys.has(-1) || m.hold === -1) dir -= 1;
+      if (m.keys.has(1) || m.hold === 1) dir += 1;
+      if (m.dragging) {
+        m.clawX += (m.dragX - m.clawX) * Math.min(1, dt * 22);
+        m.clawX = clampValue(m.clawX, m.minX, m.maxX);
+      } else if (dir !== 0) {
+        m.clawX = clampValue(m.clawX + dir * m.W * 0.62 * dt, m.minX, m.maxX);
+      }
+    }
+    if (!m.paused) stepPhysics(dt);
+    if (!m.paused && !m.busy && performance.now() - m.idleSince > 2600) freezePile();
+    renderMachine();
+    m.raf = requestAnimationFrame(machineTick);
   }
 
   function openRollCall(options = {}) {
     if (rollModal) return;
     if (Date.now() - lastJudgeAt < 380) return;
-    const student = getStudent(options.studentId);
+    const student = getStudent(options.studentId) || pickNextStudent();
     if (!student) return;
-    const key = options.capsuleKey && CAPSULES[options.capsuleKey] ? options.capsuleKey : castKeys(currentCast())[0];
+    const keys = castKeys(currentCast());
+    const key = options.capsuleKey && CAPSULES[options.capsuleKey] ? options.capsuleKey : keys[Math.floor(Math.random() * keys.length)];
     forgetLastJudgedRoll();
     const rollEvent = makeEvent('roll', 0, '');
     rollEvent.capsuleKey = key;
@@ -1353,12 +1464,11 @@
       studentId: student.id,
       eventIds: [rollEvent.id],
       trigger: options.trigger || null,
-      source: options.source || 'random',
+      source: options.source || 'claw',
       capsuleKey: key,
       phase: 'pending'
     };
     renderRollModal();
-    sound.play('call');
     confetti.fire({ count: 46 });
   }
 
@@ -1373,7 +1483,7 @@
     const student = getStudent(modal.studentId);
     if (!student) return '';
     const key = modal.capsuleKey && CAPSULES[modal.capsuleKey] ? modal.capsuleKey : castKeys(currentCast())[0];
-    const meta = CAPSULES[key] || { name: '神秘扭蛋', tier: 'common', tierLabel: '普通款', tierColor: '#58d84a', top: '#ffd21f', bottom: '#ff9d00', accent: '#fff8e6', emblem: 'star', pattern: 'stars' };
+    const meta = CAPSULES[key] || { tier: 'common', tierColor: '#58d84a', top: '#ffd21f', bottom: '#ff9d00', accent: '#fff8e6', emblem: 'star', pattern: 'stars' };
     const nameLen = Array.from(student.name).length;
     const longName = nameLen > 4 ? ' roll-name--long' : '';
     const calledCount = calledTodaySet().size;
@@ -1387,20 +1497,16 @@
             <div class="roll-capsule tier-${esc(meta.tier)}" style="--accent:${meta.top};--accent-deep:${meta.bottom};--accent-soft:${meta.accent};--tier:${meta.tierColor};">
               ${capsuleMarkup(key, 'roll-' + key)}
             </div>
-            <div class="roll-stage-foot">
-              <span class="roll-stage-name">${esc(meta.name)}</span>
-              <span class="roll-stage-cast">${esc(meta.tierLabel)}</span>
-            </div>
             <span class="roll-stage-spark roll-stage-spark--a" aria-hidden="true">${icon('sparkle')}</span>
             <span class="roll-stage-spark roll-stage-spark--b" aria-hidden="true">${icon('star')}</span>
             <span class="roll-stage-spark roll-stage-spark--c" aria-hidden="true">${icon('sparkle')}</span>
           </div>
           <div class="roll-info">
-            <p class="eyebrow"><span class="eyebrow-bolt">${icon('bolt')}</span> STARR DROP · 扭蛋已出壳</p>
+            <p class="eyebrow"><span class="eyebrow-bolt">${icon('bolt')}</span> STARR DROP</p>
             <h2 class="roll-name${longName}" id="rollName" data-roll-name>${esc(student.name)}</h2>
             <div class="roll-chips">
               <span class="roll-chip">${icon('star')} 当前 <b data-roll-points>${student.points}</b> 颗星</span>
-              <span class="roll-chip">${icon('claw')} 今日已抓中 <b>${calledCount}</b> / ${STUDENT_COUNT}</span>
+              <span class="roll-chip">${icon('claw')} 今日已抓 <b>${calledCount}</b> / ${STUDENT_COUNT}</span>
             </div>
             <div class="roll-actions">
               <button class="judge-btn judge-btn--right" type="button" data-action="judge-correct">
@@ -1434,20 +1540,19 @@
     if (modal.capsuleKey && CAPSULES[modal.capsuleKey]) event.capsuleKey = modal.capsuleKey;
     student.history.push(event);
     if (verdict === 'correct') student.points = Math.max(0, student.points + 1);
-    modal.phase = 'judged';
     lastJudgedRoll = {
       studentId: student.id,
       eventIds: modal.eventIds.concat(event.id),
       capsuleKey: modal.capsuleKey,
       verdict
     };
+    modal.phase = 'judged';
     lastJudgeAt = Date.now();
     saveState();
     closeModal({ silent: true });
     syncHeaderStats();
-    focusCapsule(modal.capsuleKey, { focus: true });
+    focusElement($('#dropClawBtn', appEl));
     if (verdict === 'correct') {
-      sound.play('bonus');
       confetti.fire({ count: 84 });
       showToast(student.name + ' 回答正确 +1 颗星', {
         tone: 'success',
@@ -1455,7 +1560,6 @@
         action: { label: '撤销', action: 'undo-last-roll', icon: 'undo' }
       });
     } else {
-      sound.play('miss');
       showToast(student.name + ' 回答错误 不扣分', {
         tone: 'warn',
         icon: 'sparkle',
@@ -1467,18 +1571,17 @@
   function undoRoll() {
     if (!rollModal || rollModal.phase !== 'pending') return;
     const modal = rollModal;
-    modal.phase = 'judged';
     const student = getStudent(modal.studentId);
     if (student) {
       const ids = new Set(modal.eventIds);
       student.history = student.history.filter((e) => !ids.has(e.id));
-      saveState();
     }
+    modal.phase = 'judged';
     closeModal({ silent: true });
     lastJudgeAt = 0;
+    saveState();
     syncHeaderStats();
-    focusCapsule(modal.capsuleKey, { focus: true });
-    sound.play('undo');
+    focusElement($('#dropClawBtn', appEl));
     showToast('已取消这次点名', { tone: 'dark', icon: 'undo' });
   }
 
@@ -1505,8 +1608,7 @@
     saveState();
     forgetLastJudgedRoll();
     syncHeaderStats();
-    focusCapsule(record.capsuleKey, { focus: true });
-    sound.play('undo');
+    focusElement($('#dropClawBtn', appEl));
     showToast(removedDelta > 0 ? '已撤销，退回 ' + removedDelta + ' 颗星' : '已撤销这次点名', {
       tone: 'dark',
       icon: 'undo'
@@ -1514,18 +1616,29 @@
   }
 
   function reshuffleCast() {
-    if (rolling) return;
-    if (activeRoute.name !== 'claw') return;
+    if (activeRoute.name !== 'claw' || rollModal || settingsModal) return;
+    if (machine && (machine.busy || machine.paused)) return;
     clawCastIndex = (clawCastIndex + 1) % CLAW_CASTS.length;
     forgetLastJudgedRoll();
-    clearCapsulePulse();
-    clearClawMarks();
-    resetClawRail();
-    sound.play('shuffle');
-    renderApp({ keepScroll: true });
-    showToast('新一批扭蛋 · ' + currentCast().name, { tone: 'dark', icon: 'dice', duration: 2200 });
+    lastJudgeAt = 0;
+    if (machine) {
+      resetClawState(true);
+      mAfterReshuffle();
+      showToast('换了一批扭蛋', { tone: 'dark', icon: 'dice', duration: 2200 });
+    } else {
+      renderApp({ keepScroll: true });
+    }
   }
 
+  function mAfterReshuffle() {
+    if (!machine) return;
+    machine.bodies = [];
+    machine.field.innerHTML = '';
+    machine.clawX = clampValue(machine.W / 2, machine.minX, machine.maxX);
+    updateCastKicker();
+    initPile(buildPileKeys(currentCast()));
+    machine.idleSince = performance.now();
+  }
   // ============================================================
   // 5. 老师设置（名单、清空、确认）
   // ============================================================
@@ -1607,9 +1720,15 @@
   }
 
   function openSettingsModal(options = {}) {
-    if (rolling) cancelClawAnimation();
     forgetLastJudgedRoll();
-    if (rollModal) rollModal = null;
+    if (machine) {
+      machine.paused = true;
+      machine.keys.clear();
+      machine.hold = 0;
+      machine.holdId = null;
+      machine.dragging = false;
+      machine.dragId = null;
+    }
     settingsModal = {
       trigger: options.trigger || document.activeElement,
       confirm: null,
@@ -1623,7 +1742,6 @@
     } else {
       focusElement($('#classNameInput'));
     }
-    syncSoundButton();
   }
 
   function setRosterError(message) {
@@ -1706,7 +1824,6 @@
     saveState();
     closeModal({ silent: true });
     renderApp({ keepScroll: true });
-    sound.play('bonus');
     showToast('名单已保存', { tone: 'success', icon: 'check' });
   }
 
@@ -1722,7 +1839,6 @@
     forgetLastJudgedRoll();
     closeModal({ silent: true });
     renderApp({ keepScroll: true });
-    sound.play('undo');
     showToast('积分与成长记录已清空', { tone: 'dark', icon: 'undo' });
   }
 
@@ -1734,7 +1850,6 @@
     if (sort !== 'roster' && sort !== 'points') return;
     pointsUi.sort = sort;
     renderStudentGrid();
-    sound.play('tick');
   }
 
   function clearSearch() {
@@ -1749,23 +1864,6 @@
 
   function handleAction(action, el) {
     switch (action) {
-      case 'skip-main': {
-        focusElement(appEl);
-        appEl.scrollIntoView({ block: 'start' });
-        break;
-      }
-      case 'toggle-sound': {
-        state.soundOn = !state.soundOn;
-        saveState();
-        syncSoundButton();
-        if (state.soundOn) sound.play('click');
-        showToast(state.soundOn ? '音效已开启' : '音效已关闭', {
-          tone: 'dark',
-          icon: state.soundOn ? 'sound' : 'sound-off',
-          duration: 1800
-        });
-        break;
-      }
       case 'open-settings':
         openSettingsModal({ trigger: el });
         break;
@@ -1784,11 +1882,8 @@
       case 'save-roster':
         saveRoster();
         break;
-      case 'random-call':
-        startClawCall(el, 'random');
-        break;
-      case 'roll-call':
-        startClawCall(el, 'token');
+      case 'drop-claw':
+        dropClaw();
         break;
       case 'reshuffle-cast':
         reshuffleCast();
@@ -1817,7 +1912,6 @@
   }
 
   function onRouteChange() {
-    if (rolling) cancelClawAnimation();
     if (rollModal || settingsModal) closeModal({ fromNav: true, silent: true });
     forgetLastJudgedRoll();
     renderApp();
@@ -1849,13 +1943,24 @@
       }
     });
 
-    document.addEventListener('change', (event) => {
-      const target = event.target;
-      if (target && target.id === 'shopStudentSelect') {
-        const student = getStudent(target.value);
-        if (student) location.hash = '#/shop/' + encodeURIComponent(student.id);
-      }
+    document.addEventListener('pointerdown', (event) => {
+      const btn = event.target && event.target.closest ? event.target.closest('[data-claw-move]') : null;
+      if (!btn || !machine || machine.busy || machine.paused || rollModal || settingsModal) return;
+      if (event.pointerType === 'mouse' && event.button !== 0) return;
+      event.preventDefault();
+      machine.hold = Number(btn.dataset.clawMove) || 0;
+      machine.holdId = event.pointerId;
+      try { btn.setPointerCapture(event.pointerId); } catch (err) { /* ignore */ }
     });
+
+    const releaseHold = (event) => {
+      if (!machine) return;
+      if (event && machine.holdId != null && event.pointerId != null && event.pointerId !== machine.holdId) return;
+      machine.hold = 0;
+      machine.holdId = null;
+    };
+    window.addEventListener('pointerup', releaseHold);
+    window.addEventListener('pointercancel', releaseHold);
 
     document.addEventListener('keydown', (event) => {
       if (event.key === 'Escape') {
@@ -1869,13 +1974,56 @@
           closeModal();
           return;
         }
-        if (rolling) {
-          event.preventDefault();
-          cancelClawAnimation();
-          return;
-        }
       }
-      if (event.key === 'Tab' && (rollModal || settingsModal)) trapFocus(event);
+      if (event.key === 'Tab' && (rollModal || settingsModal)) {
+        trapFocus(event);
+        return;
+      }
+      if (!machine || rollModal || settingsModal || event.ctrlKey || event.metaKey || event.altKey) return;
+      const target = event.target;
+      const tag = target && target.tagName ? target.tagName.toUpperCase() : '';
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (target && target.isContentEditable)) return;
+      const key = event.key;
+      if (key === 'ArrowLeft' || key === 'a' || key === 'A') {
+        event.preventDefault();
+        if (!machine.busy && !machine.paused) machine.keys.add(-1);
+        return;
+      }
+      if (key === 'ArrowRight' || key === 'd' || key === 'D') {
+        event.preventDefault();
+        if (!machine.busy && !machine.paused) machine.keys.add(1);
+        return;
+      }
+      if (key === ' ' || key === 'Spacebar' || key === 'Enter') {
+        if (tag === 'BUTTON' || tag === 'A' || tag === 'SUMMARY') return;
+        event.preventDefault();
+        if (!event.repeat && !machine.busy && !machine.paused) dropClaw();
+      }
+    });
+
+    document.addEventListener('keyup', (event) => {
+      if (!machine) return;
+      if (event.key === 'ArrowLeft' || event.key === 'a' || event.key === 'A') machine.keys.delete(-1);
+      if (event.key === 'ArrowRight' || event.key === 'd' || event.key === 'D') machine.keys.delete(1);
+    });
+
+    window.addEventListener('blur', () => {
+      if (!machine) return;
+      machine.keys.clear();
+      machine.hold = 0;
+      machine.holdId = null;
+      machine.dragging = false;
+      machine.dragId = null;
+    });
+
+    let resizeTimer = 0;
+    window.addEventListener('resize', () => {
+      if (!machine || rollModal || settingsModal) return;
+      window.clearTimeout(resizeTimer);
+      resizeTimer = window.setTimeout(() => {
+        if (!machine || rollModal || settingsModal || activeRoute.name !== 'claw' || machine.busy) return;
+        initMachine();
+      }, 180);
     });
 
     window.addEventListener('hashchange', onRouteChange);
@@ -1884,7 +2032,6 @@
   function init() {
     state = loadState();
     saveState();
-    syncSoundButton();
     bindEvents();
     renderApp();
   }

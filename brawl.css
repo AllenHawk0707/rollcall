@@ -124,8 +124,6 @@ body.brawl-theme {
   box-shadow: 0 5px 0 var(--ink);
 }
 .brawl-header .tool-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--ink); }
-.brawl-header .sound-toggle { width: 42px; padding: 0; background: var(--cyan); }
-.brawl-header .sound-toggle[aria-pressed="false"] { background: #8fa2d8; }
 
 /* ---------- 页脚 / 载入 / 空状态 ---------- */
 .site-footer.brawl-footer {
