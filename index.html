@@ -2,137 +2,47 @@
 <html lang="zh-CN">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>幸运抓抓机 · 课堂点名</title>
-  <meta name="description" content="幸运抓抓机：抓一只扭蛋娃娃，随机抽一位同学；回答正确加星，错误不扣分。还有星星榜、玩家收藏卡和皮肤铺。">
-  <meta name="theme-color" content="#170B35">
-  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>星斗抓抓机 · 课堂开抓</title>
+  <meta name="description" content="星斗抓抓机：高二三班的课堂点名机台。下爪开抓，答对加星，攒星换皮肤。">
+  <meta name="theme-color" content="#1557e8">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="brawl.css">
 </head>
-<body>
-  <a class="skip-link" href="#app" data-action="skip-main">跳到主要内容</a>
+<body class="brawl-theme">
+  <a class="skip-link" href="#app">跳到开抓机台</a>
 
-  <!-- 内联 SVG 图标库 -->
-  <svg class="svg-sprite" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
-    <symbol id="i-brand" viewBox="0 0 60 60">
-      <rect x="2.5" y="2.5" width="55" height="55" rx="17" fill="#FFD43B" stroke="#170B35" stroke-width="4"/>
-      <path d="M30 8v10" fill="none" stroke="#170B35" stroke-width="4" stroke-linecap="round"/>
-      <rect x="19" y="16" width="22" height="10" rx="5" fill="#27D9FF" stroke="#170B35" stroke-width="3.5"/>
-      <path d="M22 26c-6 4-9 10-8 17M38 26c6 4 9 10 8 17" fill="none" stroke="#170B35" stroke-width="4" stroke-linecap="round"/>
-      <circle cx="30" cy="41" r="12.5" fill="#FF4F9A" stroke="#170B35" stroke-width="4"/>
-      <path d="M30 33.8l2.25 4.8 5.05.65-3.7 3.55.95 5.2L30 45.55l-4.55 2.45.95-5.2-3.7-3.55 5.05-.65z" fill="#FFF6E0" stroke="#170B35" stroke-width="1.6" stroke-linejoin="round"/>
-      <circle cx="19.5" cy="18" r="2" fill="#FFF6E0"/>
-    </symbol>
-    <symbol id="i-star" viewBox="0 0 24 24">
-      <path d="M12 2.8l2.78 5.63 6.22.9-4.5 4.39 1.06 6.2L12 17l-5.56 2.92 1.06-6.2L3 9.33l6.22-.9L12 2.8Z" fill="currentColor" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/>
-    </symbol>
-    <symbol id="i-sparkle" viewBox="0 0 24 24">
-      <path d="M12 2.6c.8 5.4 2.9 7.5 8.3 8.3-5.4.8-7.5 2.9-8.3 8.3-.8-5.4-2.9-7.5-8.3-8.3 5.4-.8 7.5-2.9 8.3-8.3Z" fill="currentColor"/>
-      <path d="M19 15.2c.28 1.9.95 2.6 2.85 2.88-1.9.28-2.57.95-2.85 2.85-.28-1.9-.95-2.57-2.85-2.85 1.9-.28 2.57-.95 2.85-2.88Z" fill="currentColor"/>
-    </symbol>
-    <symbol id="i-claw" viewBox="0 0 24 24">
-      <path d="M12 2.8v4.4M5.2 7.2h13.6"/>
-      <path d="M7.5 7.4c-.9 3 .1 5.5 2.2 7.4M16.5 7.4c.9 3-.1 5.5-2.2 7.4"/>
-      <path d="M9.7 14.8c-1 2.4-.7 4.4.7 5.9 1.5-1.2 2.4-3 3-5.3M14.3 14.8c1 2.4.7 4.4-.7 5.9-1.5-1.2-2.4-3-3-5.3"/>
-    </symbol>
-    <symbol id="i-crown" viewBox="0 0 24 24">
-      <path d="M3.6 8.2 8 11.7 12 4.6l4 7.1 4.4-3.5-1.5 10.2H5.1L3.6 8.2Z" fill="currentColor" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
-      <path d="M6.2 20.4h11.6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>
-    </symbol>
-    <symbol id="i-trophy" viewBox="0 0 24 24">
-      <path d="M7.5 3.8h9v4.3a4.5 4.5 0 0 1-9 0V3.8Z"/>
-      <path d="M7.5 5.4H4.2v2a3.3 3.3 0 0 0 3.3 3.3M16.5 5.4h3.3v2a3.3 3.3 0 0 1-3.3 3.3"/>
-      <path d="M12 12.7v4.1M8.3 20.4h7.4M9.4 16.8h5.2v3.6H9.4z"/>
-    </symbol>
-    <symbol id="i-ticket" viewBox="0 0 24 24">
-      <path d="M3.8 6.6h16.4v3.1a2.3 2.3 0 0 0 0 4.6v3.1H3.8v-3.1a2.3 2.3 0 0 0 0-4.6V6.6Z"/>
-      <path d="M8.6 7.4v9.2" stroke-dasharray="2.2 2.6"/>
-    </symbol>
-    <symbol id="i-gift" viewBox="0 0 24 24">
-      <rect x="3.8" y="8.6" width="16.4" height="4" rx="1.2"/>
-      <path d="M5.2 12.6h13.6v7.2H5.2zM12 8.6v11.2"/>
-      <path d="M12 8.4C10.7 5.2 8.8 3.8 7.2 4.5 5.4 5.3 6 7.9 8.4 8.4H12ZM12 8.4c1.3-3.2 3.2-4.6 4.8-3.9 1.8.8 1.2 3.4-1.2 3.9H12Z"/>
-    </symbol>
-    <symbol id="i-megaphone" viewBox="0 0 24 24">
-      <path d="M3.5 10.2v3.6c0 .6.5 1.1 1.1 1.1h2.2l4.7 3.6c.7.5 1.7 0 1.7-.9V6.4c0-.9-1-1.4-1.7-.9L6.8 9.1H4.6c-.6 0-1.1.5-1.1 1.1Z"/>
-      <path d="M16.3 8.6a4.8 4.8 0 0 1 0 6.8M18.8 5.8a8.8 8.8 0 0 1 0 12.4"/>
-    </symbol>
-    <symbol id="i-shirt" viewBox="0 0 24 24">
-      <path d="M8.5 3.5 4 6 2.8 9.2l3.4 1.7 1.6-1.6v11.2h8.4V9.3l1.6 1.6 3.4-1.7L20 6l-4.5-2.5c-.9 2-2.1 3-3.5 3s-2.6-1-3.5-3Z"/>
-    </symbol>
-    <symbol id="i-gear" viewBox="0 0 24 24">
-      <path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/>
-      <circle cx="12" cy="12" r="3"/>
-    </symbol>
-    <symbol id="i-sound" viewBox="0 0 24 24">
-      <path d="M4 9.5v5h3.2l4.3 3.5V6L7.2 9.5H4Z"/>
-      <path d="M15.2 9a4.4 4.4 0 0 1 0 6M17.8 6.5a8 8 0 0 1 0 11"/>
-    </symbol>
-    <symbol id="i-sound-off" viewBox="0 0 24 24">
-      <path d="M4 9.5v5h3.2l4.3 3.5V6L7.2 9.5H4Z"/>
-      <path d="m15.5 9.5 5 5M20.5 9.5l-5 5"/>
-    </symbol>
-    <symbol id="i-dice" viewBox="0 0 24 24">
-      <rect x="3.8" y="3.8" width="16.4" height="16.4" rx="4.2"/>
-      <circle cx="8.6" cy="8.6" r="1.15" fill="currentColor" stroke="none"/>
-      <circle cx="15.4" cy="8.6" r="1.15" fill="currentColor" stroke="none"/>
-      <circle cx="12" cy="12" r="1.15" fill="currentColor" stroke="none"/>
-      <circle cx="8.6" cy="15.4" r="1.15" fill="currentColor" stroke="none"/>
-      <circle cx="15.4" cy="15.4" r="1.15" fill="currentColor" stroke="none"/>
-    </symbol>
-    <symbol id="i-pointer" viewBox="0 0 24 24">
-      <path d="M5.6 3.4 18.7 13l-5.7 1.3-2.8 5.4L5.6 3.4Z" fill="currentColor" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>
-    </symbol>
-    <symbol id="i-arrow-right" viewBox="0 0 24 24"><path d="M4.5 12h14M13 6.5l5.5 5.5L13 17.5"/></symbol>
-    <symbol id="i-arrow-left" viewBox="0 0 24 24"><path d="M19.5 12h-14M11 6.5 5.5 12 11 17.5"/></symbol>
-    <symbol id="i-arrow-down" viewBox="0 0 24 24"><path d="M12 4.5v14M6.5 13l5.5 5.5L17.5 13"/></symbol>
-    <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
-    <symbol id="i-check" viewBox="0 0 24 24"><path d="m4.5 12.5 4.8 4.8L19.6 6.8"/></symbol>
-    <symbol id="i-lock" viewBox="0 0 24 24">
-      <rect x="4.5" y="10" width="15" height="10.5" rx="3"/>
-      <path d="M8 10V7.5a4 4 0 0 1 8 0V10"/>
-      <circle cx="12" cy="15.3" r="1.2" fill="currentColor" stroke="none"/>
-    </symbol>
-    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.8" cy="10.8" r="6.4"/><path d="m16 16 4.4 4.4"/></symbol>
-    <symbol id="i-chevron-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
-    <symbol id="i-undo" viewBox="0 0 24 24"><path d="M8.5 5.5 4 10l4.5 4.5"/><path d="M4 10h9.2a5.3 5.3 0 0 1 0 10.6H8.2"/></symbol>
-    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.2V12l3.2 2"/></symbol>
-    <symbol id="i-book" viewBox="0 0 24 24"><path d="M4.5 5.5A2.5 2.5 0 0 1 7 3h12.5v16H7a2.5 2.5 0 0 0-2.5 2.5v-16Z"/><path d="M4.5 19.5A2.5 2.5 0 0 1 7 17h12.5"/></symbol>
-    <symbol id="i-seedling" viewBox="0 0 24 24"><path d="M12 20.5V11"/><path d="M12 11C12 7.5 9.4 5.2 5.5 5.2c0 3.7 2.4 5.8 6.5 5.8Z"/><path d="M12 8.2c.2-2.9 2.4-4.8 6-4.8 0 3.1-2.3 4.9-6 4.8Z"/></symbol>
-    <symbol id="i-users" viewBox="0 0 24 24"><path d="M15.8 19.5v-1.6a3.6 3.6 0 0 0-3.6-3.6H7.6A3.6 3.6 0 0 0 4 17.9v1.6"/><circle cx="9.9" cy="8" r="3.3"/><path d="M20 19.5v-1.3a3.1 3.1 0 0 0-2.3-3M15.4 5.2a3.1 3.1 0 0 1 0 5.9"/></symbol>
-    <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4.8h6V7M6.5 7l.8 12.2h9.4L17.5 7M10 10.8v5.2M14 10.8v5.2"/></symbol>
-  </svg>
-
-  <header class="site-header" id="siteHeader">
-    <div class="wrap header-inner">
-      <a class="brand" href="#/farm" aria-label="幸运抓抓机 · 回到抓娃娃">
+  <header class="site-header brawl-header">
+    <div class="brawl-stripe" aria-hidden="true"></div>
+    <div class="header-inner">
+      <a class="brand" href="#/claw" aria-label="星斗抓抓机 首页">
         <span class="brand-mark" aria-hidden="true">
-          <svg viewBox="0 0 60 60"><use href="#i-brand"></use></svg>
+          <svg viewBox="0 0 48 48" focusable="false"><use href="#i-brand"></use></svg>
         </span>
         <span class="brand-text">
-          <span class="brand-name">幸运抓抓机</span>
-          <span class="brand-sub">LUCKY CLAW</span>
+          <strong>星斗抓抓机</strong>
+          <small>STARR CLAW · CLASS BRAWL</small>
         </span>
       </a>
 
       <nav class="main-nav" aria-label="主导航">
-        <a class="nav-link" href="#/farm" data-nav="farm">
-          <svg class="icon" aria-hidden="true"><use href="#i-claw"></use></svg><span>抓娃娃</span>
+        <a class="nav-link" data-nav="claw" data-action="nav" href="#/claw">
+          <svg class="icon" aria-hidden="true"><use href="#i-claw"></use></svg><span>开抓</span>
         </a>
-        <a class="nav-link" href="#/points" data-nav="points">
-          <svg class="icon" aria-hidden="true"><use href="#i-star"></use></svg><span>星星榜</span>
+        <a class="nav-link" data-nav="points" data-action="nav" href="#/points">
+          <svg class="icon" aria-hidden="true"><use href="#i-trophy"></use></svg><span>星光榜</span>
         </a>
-        <a class="nav-link" href="#/shop" data-nav="shop">
-          <svg class="icon" aria-hidden="true"><use href="#i-shirt"></use></svg><span>皮肤铺</span>
+        <a class="nav-link" data-nav="shop" data-action="nav" href="#/shop">
+          <svg class="icon" aria-hidden="true"><use href="#i-gift"></use></svg><span>皮肤库</span>
         </a>
       </nav>
 
       <div class="header-tools">
-        <button class="icon-btn" id="soundToggle" type="button" data-action="toggle-sound" aria-label="关闭音效" aria-pressed="true" title="音效：开">
-          <svg class="icon icon--on" aria-hidden="true"><use href="#i-sound"></use></svg>
-          <svg class="icon icon--off" aria-hidden="true"><use href="#i-sound-off"></use></svg>
+        <button class="tool-btn sound-toggle" id="soundToggle" type="button" data-action="toggle-sound" aria-pressed="true" aria-label="关闭音效" title="音效：开">
+          <svg class="icon" aria-hidden="true"><use href="#i-sound"></use></svg>
         </button>
-        <button class="tool-btn" type="button" data-action="open-settings" aria-label="打开老师设置">
+        <button class="tool-btn settings-trigger" type="button" data-action="open-settings" aria-label="老师设置" title="老师设置">
           <svg class="icon" aria-hidden="true"><use href="#i-gear"></use></svg><span>老师设置</span>
         </button>
       </div>
@@ -141,41 +51,140 @@
 
   <main id="app" class="app-main" tabindex="-1">
     <div class="wrap">
-      <div class="app-loading">
-        <span class="app-loading-capsule" aria-hidden="true"></span>
-        <p>正在给娃娃机补货…</p>
+      <div class="loading-state">
+        <span class="loading-star" aria-hidden="true">★</span>
+        <p>机台通电中…</p>
       </div>
     </div>
   </main>
 
-  <footer class="site-footer">
-    <div class="wrap footer-inner">
-      <div class="footer-brand">
-        <span class="brand-mark brand-mark--small" aria-hidden="true">
-          <svg viewBox="0 0 60 60"><use href="#i-brand"></use></svg>
-        </span>
-        <div class="footer-brand-text">
-          <strong>幸运抓抓机</strong>
-          <span>把好运抓起来，把星星攒起来。</span>
-        </div>
-      </div>
-      <nav class="footer-nav" aria-label="页脚导航">
-        <a href="#/farm">抓娃娃</a>
-        <a href="#/points">星星榜</a>
-        <a href="#/shop">皮肤铺</a>
-      </nav>
+  <footer class="site-footer brawl-footer">
+    <div class="footer-inner">
+      <span class="footer-brand">★ 星斗抓抓机 · STARR CLAW</span>
+      <span class="footer-tag">每一爪，都有星事发生。</span>
     </div>
   </footer>
 
   <div id="modalRoot"></div>
-  <div id="toastRoot" class="toast-root" role="status" aria-live="polite"></div>
+  <div id="toastRoot" class="toast-root" aria-live="polite" aria-atomic="false"></div>
   <canvas id="confettiCanvas" class="confetti-canvas" aria-hidden="true"></canvas>
 
   <noscript>
-    <div class="noscript-note">幸运抓抓机需要开启 JavaScript 才能运行，请在浏览器设置中允许后刷新页面。</div>
+    <div class="noscript-card">机台需要 JavaScript 才能开抓，请启用后刷新页面。</div>
   </noscript>
 
-  <script src="animals.js"></script>
+  <svg xmlns="http://www.w3.org/2000/svg" class="svg-sprite" aria-hidden="true" focusable="false">
+    <defs>
+      <symbol id="i-star" viewBox="0 0 24 24">
+        <path d="M12 2.4l2.9 6 6.6.8-4.9 4.6 1.3 6.5L12 17.2l-5.9 3.1 1.3-6.5L2.5 9.2l6.6-.8z" fill="currentColor" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+      </symbol>
+      <symbol id="i-sparkle" viewBox="0 0 24 24">
+        <path d="M12 2l2 7 7 2-7 2-2 7-2-7-7-2 7-2z" fill="currentColor" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+        <path d="M19 15l.9 2.6L22.5 19l-2.6.9L19 22.5l-.9-2.6L15.5 19l2.6-1.4z" fill="currentColor"/>
+      </symbol>
+      <symbol id="i-claw" viewBox="0 0 24 24">
+        <path d="M7 3h10v4.5H7z" fill="currentColor" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+        <path d="M12 7.5v5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>
+        <path d="M12 12.2c-4.5 0-7 2.6-5.6 7.2 1.2-2.2 3.2-3.4 5.6-3.4s4.4 1.2 5.6 3.4c1.4-4.6-1.1-7.2-5.6-7.2z" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linejoin="round" stroke-linecap="round"/>
+        <path d="M7.5 5.2h9" fill="none" stroke="#0b1233" stroke-width="1.3" stroke-linecap="round" opacity=".55"/>
+      </symbol>
+      <symbol id="i-trophy" viewBox="0 0 24 24">
+        <path d="M7 3h10v6a5 5 0 0 1-10 0z" fill="currentColor" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>
+        <path d="M7 5H3.5c0 3.4 1.3 5.4 4 5.8M17 5h3.5c0 3.4-1.3 5.4-4 5.8M12 14v4M8 21h8M9 18h6v3H9z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+      </symbol>
+      <symbol id="i-gift" viewBox="0 0 24 24">
+        <path d="M4 10h16v10H4zM3 7h18v4H3zM12 7v13" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linejoin="round" stroke-linecap="round"/>
+        <path d="M12 7C9 7 6 5.8 6 4c0-1.7 2-1.5 3.2-.3C10.4 4.9 12 7 12 7zm0 0c3 0 6-1.2 6-3 0-1.7-2-1.5-3.2-.3C13.6 4.9 12 7 12 7z" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
+      </symbol>
+      <symbol id="i-dice" viewBox="0 0 24 24">
+        <rect x="3.5" y="3.5" width="17" height="17" rx="4" fill="none" stroke="currentColor" stroke-width="2.3"/>
+        <circle cx="8.5" cy="8.5" r="1.5" fill="currentColor"/><circle cx="15.5" cy="8.5" r="1.5" fill="currentColor"/>
+        <circle cx="12" cy="12" r="1.5" fill="currentColor"/><circle cx="8.5" cy="15.5" r="1.5" fill="currentColor"/><circle cx="15.5" cy="15.5" r="1.5" fill="currentColor"/>
+      </symbol>
+      <symbol id="i-bolt" viewBox="0 0 24 24">
+        <path d="M13.5 2L4 13.4h6l-1.1 8.6 9.9-12h-6.2z" fill="currentColor" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+      </symbol>
+      <symbol id="i-skull" viewBox="0 0 24 24">
+        <path d="M5 11C5 6 8 3 12 3s7 3 7 8c0 2.4-.9 4-2.4 5.2V20c-1.6 1-3.1 1.4-4.6 1.4S9 21 7.4 20v-3.8C5.9 15 5 13.4 5 11z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/>
+        <circle cx="9" cy="11" r="1.7" fill="currentColor"/><circle cx="15" cy="11" r="1.7" fill="currentColor"/>
+        <path d="M12 14l-1.4 2.4h2.8zM9.5 17.5v2.6M12 17.5v3M14.5 17.5v2.6" fill="currentColor" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+      </symbol>
+      <symbol id="i-crown" viewBox="0 0 24 24">
+        <path d="M3 8l4.5 4L12 4l4.5 8L21 8l-2 11H5z" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
+      </symbol>
+      <symbol id="i-ticket" viewBox="0 0 24 24">
+        <path d="M3 7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v2.5a2.5 2.5 0 0 0 0 5V17a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-2.5a2.5 2.5 0 0 0 0-5z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/>
+        <path d="M12 6v2M12 11v2M12 16v2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-dasharray="2 3"/>
+      </symbol>
+      <symbol id="i-gear" viewBox="0 0 24 24">
+        <path d="M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7z" fill="none" stroke="currentColor" stroke-width="2.3"/>
+        <path d="M19.4 13.4l1.6 1-1.4 2.6-2-.6a6.4 6.4 0 0 1-1.6 1l-.3 2.1h-3l-.3-2.1a6.4 6.4 0 0 1-1.6-1l-2 .6-1.4-2.6 1.6-1a6.7 6.7 0 0 1 0-1.9l-1.6-1L8.8 7.9l2 .6a6.4 6.4 0 0 1 1.6-1l.3-2.1h3l.3 2.1a6.4 6.4 0 0 1 1.6 1l2-.6 1.4 2.6-1.6 1c.1.6.1 1.3 0 1.9z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" transform="translate(-1.2 0)"/>
+      </symbol>
+      <symbol id="i-sound" viewBox="0 0 24 24">
+        <path d="M4 9.5h3.5L12 6v12l-4.5-3.5H4z" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
+        <path d="M15.5 8.6a5 5 0 0 1 0 6.8M18.2 6a8.6 8.6 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+      </symbol>
+      <symbol id="i-sound-off" viewBox="0 0 24 24">
+        <path d="M4 9.5h3.5L12 6v12l-4.5-3.5H4z" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
+        <path d="M16 9l5 6M21 9l-5 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>
+      </symbol>
+      <symbol id="i-search" viewBox="0 0 24 24">
+        <circle cx="10.5" cy="10.5" r="6" fill="none" stroke="currentColor" stroke-width="2.4"/>
+        <path d="M15.4 15.4L21 21" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/>
+      </symbol>
+      <symbol id="i-users" viewBox="0 0 24 24">
+        <circle cx="9" cy="8" r="3.2" fill="none" stroke="currentColor" stroke-width="2.2"/>
+        <path d="M2.8 19c.4-3.3 2.8-5.3 6.2-5.3s5.8 2 6.2 5.3zM16 5.2a3 3 0 0 1 0 5.6M17.2 13.8c2.3.4 3.8 2.1 4 5.2h-4.4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+      </symbol>
+      <symbol id="i-close" viewBox="0 0 24 24">
+        <path d="M5 5l14 14M19 5L5 19" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>
+      </symbol>
+      <symbol id="i-check" viewBox="0 0 24 24">
+        <path d="M3.8 12.6l5.3 5.2L20.4 5.9" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>
+      </symbol>
+      <symbol id="i-undo" viewBox="0 0 24 24">
+        <path d="M8 5L3 10l5 5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M3.5 10H14a6.5 6.5 0 0 1 0 13h-2" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/>
+      </symbol>
+      <symbol id="i-clock" viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="8.6" fill="none" stroke="currentColor" stroke-width="2.3"/>
+        <path d="M12 7v5.5l3.6 2" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>
+      </symbol>
+      <symbol id="i-book" viewBox="0 0 24 24">
+        <path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/>
+        <path d="M4 18.2A2.3 2.3 0 0 1 6.3 16H20M8 7.5h7M8 11h5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+      </symbol>
+      <symbol id="i-trash" viewBox="0 0 24 24">
+        <path d="M4 7h16M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13M10 11v5.5M14 11v5.5" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>
+      </symbol>
+      <symbol id="i-lock" viewBox="0 0 24 24">
+        <rect x="5" y="10" width="14" height="10.5" rx="3" fill="none" stroke="currentColor" stroke-width="2.3"/>
+        <path d="M8 10V7.5a4 4 0 0 1 8 0V10" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/>
+        <circle cx="12" cy="15" r="1.6" fill="currentColor"/>
+      </symbol>
+      <symbol id="i-chevron-down" viewBox="0 0 24 24">
+        <path d="M5 8.5l7 7 7-7" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+      </symbol>
+      <symbol id="i-arrow-right" viewBox="0 0 24 24">
+        <path d="M4 12h15M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+      </symbol>
+      <symbol id="i-arrow-left" viewBox="0 0 24 24">
+        <path d="M20 12H5M11 6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+      </symbol>
+      <symbol id="i-brand" viewBox="0 0 48 48">
+        <path d="M24 1.5l4.6 7.3 8.2-2.4-1 8.5 8.1 2.8-5.2 6.7 5.2 6.7-8.1 2.8 1 8.5-8.2-2.4L24 46.5l-4.6-7.3-8.2 2.4 1-8.5-8.1-2.8 5.2-6.7-5.2-6.7 8.1-2.8-1-8.5 8.2 2.4z" fill="#ffd21f" stroke="#0b1233" stroke-width="3" stroke-linejoin="round"/>
+        <circle cx="24" cy="24" r="17.5" fill="#2f7bff" stroke="#0b1233" stroke-width="3"/>
+        <path d="M13.5 26C13.5 16.5 18 11 24 11s10.5 5.5 10.5 15c0 4.4-1.7 6.8-4.2 8.7V41c-2 1.3-4.1 2-6.3 2s-4.3-.7-6.3-2v-6.3C15.2 32.8 13.5 30.4 13.5 26z" fill="#fff8e6" stroke="#0b1233" stroke-width="3" stroke-linejoin="round"/>
+        <circle cx="19" cy="26" r="3.6" fill="#0b1233"/><circle cx="29" cy="26" r="3.6" fill="#0b1233"/>
+        <circle cx="18" cy="24.8" r="1.2" fill="#fff"/><circle cx="28" cy="24.8" r="1.2" fill="#fff"/>
+        <path d="M24 30l-2.8 4.2h5.6z" fill="#0b1233"/>
+        <path d="M19.5 38v3M24 38v3.4M28.5 38v3" fill="none" stroke="#0b1233" stroke-width="2.2" stroke-linecap="round"/>
+        <path d="M33.8 15.4l1.4 2.9 3.2.5-2.3 2.2.5 3.2-2.8-1.5-2.9 1.5.6-3.2-2.4-2.2 3.2-.5z" fill="#fff8e6" stroke="#0b1233" stroke-width="1.7" stroke-linejoin="round"/>
+      </symbol>
+    </defs>
+  </svg>
+
+  <script src="brawlers.js"></script>
   <script src="data.js"></script>
   <script src="app.js"></script>
 </body>
