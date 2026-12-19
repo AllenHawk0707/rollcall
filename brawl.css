@@ -1126,3 +1126,181 @@ body.brawl-theme {
   .loading-star { animation: none; }
   .claw-btn, .hud-go, .tool-btn, .btn, .student-card, .skin-card, .roll-capsule { transition: none; }
 }
+
+/* ============================================================
+   纯扭蛋机台（无角色立绘）
+   ============================================================ */
+.claw-field { z-index: 2; }
+.gacha-token.claw-token {
+  position: absolute;
+  left: var(--x);
+  top: var(--y);
+  width: var(--w);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: inherit;
+  font-family: inherit;
+  appearance: none;
+  -webkit-appearance: none;
+  cursor: pointer;
+  transform: translate(-50%, -50%) rotate(var(--tilt));
+  z-index: 2;
+  -webkit-tap-highlight-color: transparent;
+}
+.gacha-token .gacha-shell {
+  display: block;
+  position: relative;
+  width: 100%;
+  animation: capsuleBob 4.6s ease-in-out infinite;
+  animation-delay: var(--delay, 0s);
+  transition: transform 0.18s ease, filter 0.18s ease;
+}
+.gacha-token .gacha-svg { display: block; width: 100%; height: auto; overflow: visible; }
+.gacha-art { display: block; line-height: 0; }
+
+.gacha-name {
+  position: absolute;
+  left: 50%;
+  top: calc(100% + 2px);
+  z-index: 6;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 3px 8px;
+  border: 2.5px solid var(--ink);
+  border-radius: 8px;
+  background: var(--cream);
+  color: var(--ink);
+  font-family: var(--font-ui);
+  font-size: clamp(11px, 0.95vw, 14px);
+  font-weight: 900;
+  line-height: 1.2;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+  box-shadow: 0 3px 0 rgba(9, 18, 48, 0.9);
+  transform: translateX(-50%) rotate(-2deg);
+  pointer-events: none;
+  transition: transform 0.15s ease, background 0.15s ease;
+}
+.gacha-name::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  flex: none;
+  border: 1.5px solid var(--ink);
+  border-radius: 50%;
+  background: var(--tier, var(--yellow));
+}
+.gacha-token:hover { z-index: 9; }
+.gacha-token:hover .gacha-shell {
+  animation: none;
+  transform: translateY(-8px) scale(1.06) rotate(-2deg);
+  filter: brightness(1.05);
+}
+.gacha-token:hover .gacha-name { background: var(--yellow); transform: translateX(-50%) rotate(0deg) translateY(-2px); }
+.gacha-token.tier-legendary .gacha-name { background: linear-gradient(180deg, #fff3a6 0%, var(--yellow) 100%); }
+.gacha-token.tier-legendary .gacha-name::before { border-radius: 2px; transform: rotate(45deg); background: var(--red); }
+.gacha-token.tier-legendary .gacha-shell { filter: drop-shadow(0 0 12px rgba(255, 210, 31, 0.8)); }
+.gacha-token:focus-visible { outline: none; }
+.gacha-token:focus-visible .gacha-shell { outline: 4px solid var(--cream); outline-offset: 6px; border-radius: 50%; }
+.gacha-token.is-target { z-index: 12; }
+.gacha-token.is-target .gacha-shell { animation: capsuleShake 0.28s ease-in-out infinite; }
+.gacha-token.is-grabbed { z-index: 13; }
+.gacha-token.is-grabbed .gacha-shell { animation: capsuleGrab 0.62s cubic-bezier(0.3, 0.7, 0.4, 1) forwards; }
+.gacha-token.is-pulse { z-index: 14; }
+.gacha-token.is-pulse .gacha-shell { animation: capsulePulse 0.62s ease 2; }
+
+/* 记录里的扭蛋小标 */
+.history-capsule {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 7px 2px 4px;
+  border: 2px solid var(--ink);
+  border-radius: 7px;
+  background: var(--cream);
+  color: var(--ink);
+  font-size: 11px;
+  font-weight: 900;
+  line-height: 1.35;
+  box-shadow: 0 2px 0 rgba(9, 18, 48, 0.55);
+}
+.history-capsule i {
+  width: 13px;
+  height: 13px;
+  flex: none;
+  border: 1.5px solid var(--ink);
+  border-radius: 50%;
+  background: linear-gradient(180deg, var(--top) 0 46%, var(--accent) 46% 55%, var(--bottom) 55% 100%);
+  box-shadow: 0 0 0 1.5px var(--tier, var(--yellow));
+}
+
+/* 点名卡里的大扭蛋 */
+.roll-capsule {
+  width: min(300px, 74%);
+  filter: drop-shadow(0 12px 0 rgba(9, 18, 48, 0.4)) drop-shadow(0 0 34px var(--accent, var(--yellow)));
+}
+.roll-capsule .gacha-art,
+.roll-capsule .gacha-svg { display: block; width: 100%; height: auto; overflow: visible; }
+.roll-stage-name {
+  padding: 5px 11px;
+  border: 2px solid var(--ink);
+  border-radius: 9px;
+  background: var(--cream);
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 900;
+  line-height: 1.2;
+  box-shadow: 0 3px 0 var(--ink);
+}
+.roll-stage-cast {
+  padding: 4px 8px;
+  border: 2px solid var(--ink);
+  border-radius: 7px;
+  background: var(--tier, var(--yellow));
+  color: var(--ink);
+  font-family: var(--font-ui);
+  font-size: 11px;
+  font-weight: 900;
+  line-height: 1.2;
+  letter-spacing: 0.04em;
+  box-shadow: 0 3px 0 rgba(9, 18, 48, 0.55);
+}
+
+/* 皮肤库：蛋壳预览 */
+.skin-capsule {
+  position: relative;
+  z-index: 1;
+  display: block;
+  width: min(164px, 46%);
+  filter: drop-shadow(0 9px 0 rgba(7, 3, 20, 0.55)) drop-shadow(0 0 30px var(--skin-glow));
+}
+.skin-capsule .gacha-svg { display: block; width: 100%; height: auto; overflow: visible; }
+
+@keyframes gachaNamePop {
+  0% { transform: translateX(-50%) scale(0.9); }
+  100% { transform: translateX(-50%) scale(1); }
+}
+
+@media (max-width: 1100px) {
+  .gacha-token.claw-token { width: calc(var(--w) * 0.8); }
+  .gacha-name { font-size: 10.5px; padding: 2px 6px; gap: 3px; }
+}
+@media (max-width: 800px) {
+  .gacha-token.claw-token { width: calc(var(--w) * 0.76); }
+  .gacha-name { font-size: 9px; padding: 1px 5px; gap: 3px; border-width: 2px; box-shadow: 0 2px 0 rgba(9, 18, 48, 0.9); }
+  .gacha-name::before { width: 5px; height: 5px; border-width: 1.5px; }
+  .roll-capsule { width: min(260px, 70%); }
+  .skin-capsule { width: min(148px, 48%); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .gacha-token .gacha-shell,
+  .gacha-token:hover .gacha-shell,
+  .gacha-token.is-target .gacha-shell,
+  .gacha-token.is-grabbed .gacha-shell,
+  .gacha-token.is-pulse .gacha-shell { animation: none !important; transition: none; }
+}
