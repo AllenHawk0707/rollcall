@@ -3,9 +3,9 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>太阳谷农场 · 幸运点名小农场</title>
-  <meta name="description" content="太阳谷农场：点一只在风车农场里活动的小动物，随机抽一位同学；回答正确才能加星，还有每位同学的成长档案和换肤小铺。">
-  <meta name="theme-color" content="#FBF4E1">
+  <title>幸运抓抓机 · 课堂点名</title>
+  <meta name="description" content="幸运抓抓机：抓一只扭蛋娃娃，随机抽一位同学；回答正确加星，错误不扣分。还有星星榜、玩家收藏卡和皮肤铺。">
+  <meta name="theme-color" content="#170B35">
   <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
   <link rel="stylesheet" href="styles.css">
 </head>
@@ -14,12 +14,44 @@
 
   <!-- 内联 SVG 图标库 -->
   <svg class="svg-sprite" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
+    <symbol id="i-brand" viewBox="0 0 60 60">
+      <rect x="2.5" y="2.5" width="55" height="55" rx="17" fill="#FFD43B" stroke="#170B35" stroke-width="4"/>
+      <path d="M30 8v10" fill="none" stroke="#170B35" stroke-width="4" stroke-linecap="round"/>
+      <rect x="19" y="16" width="22" height="10" rx="5" fill="#27D9FF" stroke="#170B35" stroke-width="3.5"/>
+      <path d="M22 26c-6 4-9 10-8 17M38 26c6 4 9 10 8 17" fill="none" stroke="#170B35" stroke-width="4" stroke-linecap="round"/>
+      <circle cx="30" cy="41" r="12.5" fill="#FF4F9A" stroke="#170B35" stroke-width="4"/>
+      <path d="M30 33.8l2.25 4.8 5.05.65-3.7 3.55.95 5.2L30 45.55l-4.55 2.45.95-5.2-3.7-3.55 5.05-.65z" fill="#FFF6E0" stroke="#170B35" stroke-width="1.6" stroke-linejoin="round"/>
+      <circle cx="19.5" cy="18" r="2" fill="#FFF6E0"/>
+    </symbol>
     <symbol id="i-star" viewBox="0 0 24 24">
       <path d="M12 2.8l2.78 5.63 6.22.9-4.5 4.39 1.06 6.2L12 17l-5.56 2.92 1.06-6.2L3 9.33l6.22-.9L12 2.8Z" fill="currentColor" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/>
     </symbol>
     <symbol id="i-sparkle" viewBox="0 0 24 24">
       <path d="M12 2.6c.8 5.4 2.9 7.5 8.3 8.3-5.4.8-7.5 2.9-8.3 8.3-.8-5.4-2.9-7.5-8.3-8.3 5.4-.8 7.5-2.9 8.3-8.3Z" fill="currentColor"/>
       <path d="M19 15.2c.28 1.9.95 2.6 2.85 2.88-1.9.28-2.57.95-2.85 2.85-.28-1.9-.95-2.57-2.85-2.85 1.9-.28 2.57-.95 2.85-2.88Z" fill="currentColor"/>
+    </symbol>
+    <symbol id="i-claw" viewBox="0 0 24 24">
+      <path d="M12 2.8v4.4M5.2 7.2h13.6"/>
+      <path d="M7.5 7.4c-.9 3 .1 5.5 2.2 7.4M16.5 7.4c.9 3-.1 5.5-2.2 7.4"/>
+      <path d="M9.7 14.8c-1 2.4-.7 4.4.7 5.9 1.5-1.2 2.4-3 3-5.3M14.3 14.8c1 2.4.7 4.4-.7 5.9-1.5-1.2-2.4-3-3-5.3"/>
+    </symbol>
+    <symbol id="i-crown" viewBox="0 0 24 24">
+      <path d="M3.6 8.2 8 11.7 12 4.6l4 7.1 4.4-3.5-1.5 10.2H5.1L3.6 8.2Z" fill="currentColor" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+      <path d="M6.2 20.4h11.6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>
+    </symbol>
+    <symbol id="i-trophy" viewBox="0 0 24 24">
+      <path d="M7.5 3.8h9v4.3a4.5 4.5 0 0 1-9 0V3.8Z"/>
+      <path d="M7.5 5.4H4.2v2a3.3 3.3 0 0 0 3.3 3.3M16.5 5.4h3.3v2a3.3 3.3 0 0 1-3.3 3.3"/>
+      <path d="M12 12.7v4.1M8.3 20.4h7.4M9.4 16.8h5.2v3.6H9.4z"/>
+    </symbol>
+    <symbol id="i-ticket" viewBox="0 0 24 24">
+      <path d="M3.8 6.6h16.4v3.1a2.3 2.3 0 0 0 0 4.6v3.1H3.8v-3.1a2.3 2.3 0 0 0 0-4.6V6.6Z"/>
+      <path d="M8.6 7.4v9.2" stroke-dasharray="2.2 2.6"/>
+    </symbol>
+    <symbol id="i-gift" viewBox="0 0 24 24">
+      <rect x="3.8" y="8.6" width="16.4" height="4" rx="1.2"/>
+      <path d="M5.2 12.6h13.6v7.2H5.2zM12 8.6v11.2"/>
+      <path d="M12 8.4C10.7 5.2 8.8 3.8 7.2 4.5 5.4 5.3 6 7.9 8.4 8.4H12ZM12 8.4c1.3-3.2 3.2-4.6 4.8-3.9 1.8.8 1.2 3.4-1.2 3.9H12Z"/>
     </symbol>
     <symbol id="i-megaphone" viewBox="0 0 24 24">
       <path d="M3.5 10.2v3.6c0 .6.5 1.1 1.1 1.1h2.2l4.7 3.6c.7.5 1.7 0 1.7-.9V6.4c0-.9-1-1.4-1.7-.9L6.8 9.1H4.6c-.6 0-1.1.5-1.1 1.1Z"/>
@@ -68,38 +100,30 @@
     <symbol id="i-book" viewBox="0 0 24 24"><path d="M4.5 5.5A2.5 2.5 0 0 1 7 3h12.5v16H7a2.5 2.5 0 0 0-2.5 2.5v-16Z"/><path d="M4.5 19.5A2.5 2.5 0 0 1 7 17h12.5"/></symbol>
     <symbol id="i-seedling" viewBox="0 0 24 24"><path d="M12 20.5V11"/><path d="M12 11C12 7.5 9.4 5.2 5.5 5.2c0 3.7 2.4 5.8 6.5 5.8Z"/><path d="M12 8.2c.2-2.9 2.4-4.8 6-4.8 0 3.1-2.3 4.9-6 4.8Z"/></symbol>
     <symbol id="i-users" viewBox="0 0 24 24"><path d="M15.8 19.5v-1.6a3.6 3.6 0 0 0-3.6-3.6H7.6A3.6 3.6 0 0 0 4 17.9v1.6"/><circle cx="9.9" cy="8" r="3.3"/><path d="M20 19.5v-1.3a3.1 3.1 0 0 0-2.3-3M15.4 5.2a3.1 3.1 0 0 1 0 5.9"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4.8h6V7M6.5 7l.8 12.2h9.4L17.5 7M10 10.8v5.2M14 10.8v5.2"/></symbol>
   </svg>
 
   <header class="site-header" id="siteHeader">
     <div class="wrap header-inner">
-      <a class="brand" href="#/farm" aria-label="太阳谷农场 · 回到农场点名">
+      <a class="brand" href="#/farm" aria-label="幸运抓抓机 · 回到抓娃娃">
         <span class="brand-mark" aria-hidden="true">
-          <svg viewBox="0 0 48 48">
-            <rect x="2.2" y="2.2" width="43.6" height="43.6" rx="14" fill="#FFF3D0" stroke="#3E2C21" stroke-width="3"/>
-            <g stroke="#E9A93A" stroke-width="3.2" stroke-linecap="round" fill="none">
-              <path d="M24 7.4v3.8M24 36.8v3.8M7.4 24h3.8M36.8 24h3.8M12.3 12.3l2.7 2.7M33 33l2.7 2.7M35.7 12.3 33 15M15 33l-2.7 2.7"/>
-            </g>
-            <circle cx="24" cy="23.2" r="10.2" fill="#FFD35C" stroke="#3E2C21" stroke-width="3"/>
-            <circle cx="20.6" cy="21.7" r="1.45" fill="#3E2C21"/>
-            <circle cx="27.4" cy="21.7" r="1.45" fill="#3E2C21"/>
-            <path d="M20.6 26q3.4 3.4 6.8 0" fill="none" stroke="#3E2C21" stroke-width="2.4" stroke-linecap="round"/>
-          </svg>
+          <svg viewBox="0 0 60 60"><use href="#i-brand"></use></svg>
         </span>
         <span class="brand-text">
-          <span class="brand-name">太阳谷农场</span>
-          <span class="brand-sub">SUNNY VALLEY FARM</span>
+          <span class="brand-name">幸运抓抓机</span>
+          <span class="brand-sub">LUCKY CLAW</span>
         </span>
       </a>
 
       <nav class="main-nav" aria-label="主导航">
         <a class="nav-link" href="#/farm" data-nav="farm">
-          <svg class="icon" aria-hidden="true"><use href="#i-megaphone"></use></svg><span>农场点名</span>
+          <svg class="icon" aria-hidden="true"><use href="#i-claw"></use></svg><span>抓娃娃</span>
         </a>
         <a class="nav-link" href="#/points" data-nav="points">
-          <svg class="icon" aria-hidden="true"><use href="#i-star"></use></svg><span>积分档案</span>
+          <svg class="icon" aria-hidden="true"><use href="#i-star"></use></svg><span>星星榜</span>
         </a>
         <a class="nav-link" href="#/shop" data-nav="shop">
-          <svg class="icon" aria-hidden="true"><use href="#i-shirt"></use></svg><span>换肤小铺</span>
+          <svg class="icon" aria-hidden="true"><use href="#i-shirt"></use></svg><span>皮肤铺</span>
         </a>
       </nav>
 
@@ -118,8 +142,8 @@
   <main id="app" class="app-main" tabindex="-1">
     <div class="wrap">
       <div class="app-loading">
-        <span class="app-loading-sun" aria-hidden="true"></span>
-        <p>正在把小动物们赶进农场…</p>
+        <span class="app-loading-capsule" aria-hidden="true"></span>
+        <p>正在给娃娃机补货…</p>
       </div>
     </div>
   </main>
@@ -128,26 +152,17 @@
     <div class="wrap footer-inner">
       <div class="footer-brand">
         <span class="brand-mark brand-mark--small" aria-hidden="true">
-          <svg viewBox="0 0 48 48">
-            <rect x="2.2" y="2.2" width="43.6" height="43.6" rx="14" fill="#FFF3D0" stroke="#3E2C21" stroke-width="3"/>
-            <g stroke="#E9A93A" stroke-width="3.2" stroke-linecap="round" fill="none">
-              <path d="M24 7.4v3.8M24 36.8v3.8M7.4 24h3.8M36.8 24h3.8M12.3 12.3l2.7 2.7M33 33l2.7 2.7M35.7 12.3 33 15M15 33l-2.7 2.7"/>
-            </g>
-            <circle cx="24" cy="23.2" r="10.2" fill="#FFD35C" stroke="#3E2C21" stroke-width="3"/>
-            <circle cx="20.6" cy="21.7" r="1.45" fill="#3E2C21"/>
-            <circle cx="27.4" cy="21.7" r="1.45" fill="#3E2C21"/>
-            <path d="M20.6 26q3.4 3.4 6.8 0" fill="none" stroke="#3E2C21" stroke-width="2.4" stroke-linecap="round"/>
-          </svg>
+          <svg viewBox="0 0 60 60"><use href="#i-brand"></use></svg>
         </span>
         <div class="footer-brand-text">
-          <strong>太阳谷农场</strong>
-          <span>给每一次勇敢回答的小小奖励</span>
+          <strong>幸运抓抓机</strong>
+          <span>把好运抓起来，把星星攒起来。</span>
         </div>
       </div>
       <nav class="footer-nav" aria-label="页脚导航">
-        <a href="#/farm">农场点名</a>
-        <a href="#/points">积分档案</a>
-        <a href="#/shop">换肤小铺</a>
+        <a href="#/farm">抓娃娃</a>
+        <a href="#/points">星星榜</a>
+        <a href="#/shop">皮肤铺</a>
       </nav>
     </div>
   </footer>
@@ -157,11 +172,10 @@
   <canvas id="confettiCanvas" class="confetti-canvas" aria-hidden="true"></canvas>
 
   <noscript>
-    <div class="noscript-note">太阳谷农场需要开启 JavaScript 才能点名哦，请在浏览器设置中允许后刷新页面。</div>
+    <div class="noscript-note">幸运抓抓机需要开启 JavaScript 才能运行，请在浏览器设置中允许后刷新页面。</div>
   </noscript>
 
   <script src="animals.js"></script>
-  <script src="farm-art.js"></script>
   <script src="data.js"></script>
   <script src="app.js"></script>
 </body>
