@@ -44,7 +44,7 @@
       keys: ['ruby', 'topaz', 'emerald', 'sapphire', 'amethyst', 'pearl', 'coral', 'onyx', 'aurora', 'nebula', 'comet', 'eclipse', 'prism', 'starr', 'galaxy']
     }
   ];
-  const PILE_SIZE = 30;
+  const PILE_SIZE = 40;
 
   let state = null;
   let pointsUi = { query: '', sort: 'roster' };
@@ -127,23 +127,40 @@
     const accent = meta.accent || GACHA_CREAM;
     const emblem = GACHA_EMBLEMS.includes(meta.emblem) ? meta.emblem : 'star';
     const clipId = 'gacha-' + String(uid || meta.key || 'x').replace(/[^a-zA-Z0-9_-]/g, '') + '-clip';
+    const shadeId = clipId + '-shade';
+    const rimId = clipId + '-rim';
     const ink = GACHA_INK;
     return `<svg class="gacha-svg" viewBox="0 0 220 220" aria-hidden="true" focusable="false">
-      <defs><clipPath id="${clipId}"><circle cx="110" cy="112" r="82"/></clipPath></defs>
-      <ellipse cx="110" cy="207" rx="62" ry="9" fill="rgba(4, 11, 43, 0.3)"/>
+      <defs>
+        <clipPath id="${clipId}"><circle cx="110" cy="112" r="82"/></clipPath>
+        <radialGradient id="${shadeId}" cx="34%" cy="25%" r="88%">
+          <stop offset="0" stop-color="#ffffff" stop-opacity="0.3"/>
+          <stop offset="0.34" stop-color="#ffffff" stop-opacity="0"/>
+          <stop offset="0.58" stop-color="#030a24" stop-opacity="0"/>
+          <stop offset="1" stop-color="#030a24" stop-opacity="0.48"/>
+        </radialGradient>
+        <radialGradient id="${rimId}" cx="68%" cy="86%" r="62%">
+          <stop offset="0" stop-color="#8cecff" stop-opacity="0.34"/>
+          <stop offset="1" stop-color="#8cecff" stop-opacity="0"/>
+        </radialGradient>
+      </defs>
       <circle cx="110" cy="27" r="19" fill="${accent}" stroke="${ink}" stroke-width="8"/>
       <circle cx="110" cy="27" r="6" fill="none" stroke="${ink}" stroke-width="5"/>
       <circle cx="110" cy="112" r="82" fill="${top}" stroke="${ink}" stroke-width="9"/>
       <g clip-path="url(#${clipId})">
-        <rect x="24" y="112" width="172" height="96" fill="${bottom}"/>
-        ${gachaPattern(meta.pattern, accent)}
-        <path d="M30 92 C 52 56, 92 41, 128 41" fill="none" stroke="#fff" stroke-width="11" stroke-linecap="round" opacity="0.6"/>
+        <g class="gacha-turn">
+          <rect x="24" y="112" width="172" height="96" fill="${bottom}"/>
+          ${gachaPattern(meta.pattern, accent)}
+          <rect x="29" y="99" width="162" height="26" rx="13" fill="${accent}" stroke="${ink}" stroke-width="8"/>
+          <circle cx="110" cy="112" r="29" fill="${GACHA_CREAM}" stroke="${ink}" stroke-width="8"/>
+          <svg x="92" y="94" width="36" height="36" viewBox="0 0 24 24" style="color:${ink}"><use href="#i-${emblem}"/></svg>
+        </g>
+        <path d="M30 92 C 52 56, 92 41, 128 41" fill="none" stroke="#fff" stroke-width="12" stroke-linecap="round" opacity="0.72"/>
         <path d="M68 180 C 90 192, 132 192, 154 178" fill="none" stroke="#fff" stroke-width="8" stroke-linecap="round" opacity="0.22"/>
         <circle cx="150" cy="60" r="6" fill="#fff" opacity="0.55"/>
       </g>
-      <rect x="29" y="99" width="162" height="26" rx="13" fill="${accent}" stroke="${ink}" stroke-width="8"/>
-      <circle cx="110" cy="112" r="29" fill="${GACHA_CREAM}" stroke="${ink}" stroke-width="8"/>
-      <svg x="92" y="94" width="36" height="36" viewBox="0 0 24 24" style="color:${ink}"><use href="#i-${emblem}"/></svg>
+      <circle cx="110" cy="112" r="81" fill="url(#${shadeId})" pointer-events="none"/>
+      <circle cx="110" cy="112" r="81" fill="url(#${rimId})" pointer-events="none"/>
       <circle cx="110" cy="112" r="82" fill="none" stroke="${ink}" stroke-width="9"/>
     </svg>`;
   }
@@ -938,6 +955,10 @@
 
   const CAPSULE_FILL = 0.7455; // 扭蛋圆壳占 SVG 宽度比例
   const CLAW_GRAB_OFFSET = 161; // 空载抓爪中心到场景顶部的距离
+  const PILE_GRAVITY = 2300;
+  const PILE_STEPS = 4;
+  const PILE_SOLVER_ITERS = 9;
+  const PILE_FREEZE_MS = 3000;
   let machine = null;
   let lastJudgedRoll = null;
   let lastJudgeAt = 0;
@@ -980,7 +1001,26 @@
     return list;
   }
 
-  function spawnBody(key, x, y, vx, vy, angle, va) {
+  // 3D 球堆：x 横向，y 离地高度（向上为正），z 景深（0 = 靠后玻璃，D = 靠前玻璃）。
+  // 渲染时按 z 做透视缩放、纵向垫高与 z-index 排序，形成真正的前后堆叠与遮挡。
+  function depthScale(z, m) {
+    return 0.8 + 0.32 * clampValue(z / m.D, 0, 1);
+  }
+
+  function depthFloorScreen(z, m) {
+    return m.floorFront - m.floorGap * (1 - clampValue(z / m.D, 0, 1));
+  }
+
+  function screenOfBody(body, m) {
+    const scale = depthScale(body.z, m);
+    return { scale, x: body.x, y: depthFloorScreen(body.z, m) - body.y * scale };
+  }
+
+  function topSpawnY(m, z) {
+    return (depthFloorScreen(z, m) + m.r * 2.2) / depthScale(z, m);
+  }
+
+  function spawnBody(key, x, y, z, vx, vy, vz, angle, va) {
     const m = machine;
     if (!m) return null;
     const meta = CAPSULES[key];
@@ -994,13 +1034,15 @@
     m.field.appendChild(node);
     const body = {
       key, node,
-      x, y,
+      x, y, z,
       vx: vx == null ? 0 : vx,
       vy: vy == null ? 0 : vy,
-      angle: angle == null ? (Math.random() - 0.5) * 28 : angle,
-      va: va == null ? (Math.random() - 0.5) * 130 : va,
+      vz: vz == null ? 0 : vz,
+      angle: angle == null ? (Math.random() - 0.5) * 18 : angle,
+      va: va == null ? (Math.random() - 0.5) * 50 : va,
       asleep: false,
-      sleepHits: 0
+      sleepHits: 0,
+      shownDim: -1
     };
     m.bodies.push(body);
     return body;
@@ -1010,9 +1052,12 @@
     const m = machine;
     if (!m) return;
     m.idleSince = performance.now();
+    m.idleSim = 0;
     for (let i = 0; i < m.bodies.length; i++) {
-      m.bodies[i].asleep = false;
-      m.bodies[i].sleepHits = 0;
+      const b = m.bodies[i];
+      if (!b.asleep && b.sleepHits === 0) continue;
+      b.asleep = false;
+      b.sleepHits = 0;
     }
   }
 
@@ -1027,31 +1072,47 @@
       b.sleepHits = 0;
       b.vx = 0;
       b.vy = 0;
+      b.vz = 0;
       b.va = 0;
       changed = true;
     }
     if (changed) renderMachine();
   }
 
-  function initPile(keys) {
+  function initPile(keys, options = {}) {
     const m = machine;
     if (!m) return;
     m.bodies = [];
     m.field.innerHTML = '';
     const r = m.r;
-    const left = m.bounds.left + r;
-    const right = m.bounds.right - r;
-    const usable = Math.max(1, right - left);
-    const rows = 3;
-    const perRow = Math.ceil(keys.length / rows);
+    const xMin = m.bounds.left + r;
+    const xMax = m.bounds.right - r;
+    const span = Math.max(1, xMax - xMin);
+    const cols = Math.max(8, Math.min(11, Math.round(span / (r * 1.9))));
+    const zLo = m.D * 0.08;
+    const zHi = m.D * 0.92;
     keys.forEach((key, i) => {
-      const row = Math.floor(i / perRow);
-      const col = i % perRow;
-      const ratio = perRow > 1 ? col / (perRow - 1) : 0.5;
-      const x = clampValue(left + ratio * usable + (Math.random() - 0.5) * r * 0.3, left, right);
-      const y = -r - 30 - row * (2 * r + 20) - Math.random() * r * 0.35;
-      spawnBody(key, x, y, (Math.random() - 0.5) * 110, 90 + Math.random() * 90);
+      const col = i % cols;
+      const jitterX = (Math.random() - 0.5) * r * 0.86;
+      const x = clampValue(xMin + ((col + 0.5) / cols) * span + jitterX, xMin, xMax);
+      const z = clampValue(zLo + Math.random() * (zHi - zLo), 0, m.D);
+      const y = topSpawnY(m, z) + (i % 6) * r * 1.05 + Math.random() * r * 1.8;
+      spawnBody(
+        key, x, y, z,
+        (Math.random() - 0.5) * 80,
+        0,
+        (Math.random() - 0.5) * 46,
+        (Math.random() - 0.5) * 24,
+        (Math.random() - 0.5) * 34
+      );
     });
+    if (options.instant) {
+      // 首次进场直接预演到稳定状态：开门就是满满一池，不把整台机器下成一场"扭蛋雨"。
+      for (let i = 0; i < 190; i++) stepPhysics(1 / 60);
+      freezePile();
+    } else {
+      wakePile();
+    }
   }
 
   function updateCastKicker() {
@@ -1073,7 +1134,10 @@
       m.hold = 0;
       m.dragging = false;
       m.dragId = null;
-      $$('.pile-capsule.is-target', m.field).forEach((node) => node.classList.remove('is-target'));
+      $$('.pile-capsule.is-target', m.field).forEach((node) => {
+        node.classList.remove('is-target');
+        node.style.removeProperty('z-index');
+      });
     }
   }
 
@@ -1106,9 +1170,12 @@
     const H = Math.max(300, Math.round(scene.clientHeight || W * 0.58));
     const r = Math.round(clampValue(W * 0.038, 26, 54));
     const chute = Math.round(clampValue(W * 0.077, 74, 108));
+    const floorFront = H - 14;
+    const floorGap = Math.round(r * 1.02);
+    const D = Math.round(clampValue(r * 1.9, 86, 112));
     const m = {
-      scene, field, rail, W, H, r,
-      bounds: { left: 16, right: W - chute - 4, floor: H - 18 },
+      scene, field, rail, W, H, r, D, floorFront, floorGap,
+      bounds: { left: 16, right: W - chute - 4, floor: floorFront },
       bodies: [],
       clawX: W / 2,
       minX: 0,
@@ -1126,6 +1193,7 @@
       active: true,
       dead: false,
       idleSince: performance.now(),
+      idleSim: 0,
       lastTs: 0,
       raf: 0,
       drop: null,
@@ -1136,7 +1204,7 @@
     m.clawX = clampValue(m.clawX, m.minX, m.maxX);
     m.dragX = m.clawX;
     machine = m;
-    initPile(buildPileKeys(currentCast()));
+    initPile(buildPileKeys(currentCast()), { instant: true });
     updateCastKicker();
     bindMachine(m);
     renderMachine();
@@ -1184,13 +1252,15 @@
     const m = machine;
     let best = null;
     let bestScore = Infinity;
-    const reach = m.r * 1.52;
+    const reach = m.r * 1.38;
     for (let i = 0; i < m.bodies.length; i++) {
       const b = m.bodies[i];
-      if (b.y < m.H * 0.34) continue;
+      const scr = screenOfBody(b, m);
+      if (scr.y < m.H * 0.34) continue;
       const dx = Math.abs(b.x - m.clawX);
       if (dx > reach) continue;
-      const score = dx * 1.3 + b.y * 0.04;
+      // 优先爪心正下方、靠上、靠前的扭蛋；越贴近堆顶越容易先夹到。
+      const score = dx * 1.35 + (m.D - b.z) * 0.16 - Math.max(0, b.y - m.r) * 0.08;
       if (score < bestScore) {
         best = b;
         bestScore = score;
@@ -1212,12 +1282,16 @@
     if (page) page.classList.add('is-busy');
     m.scene.setAttribute('aria-busy', 'true');
     const target = findDropTarget();
-    const dropY = target
-      ? clampValue(target.y - CLAW_GRAB_OFFSET, 12, m.H - 140)
+    const targetScr = target ? screenOfBody(target, m) : null;
+    const dropY = targetScr
+      ? clampValue(targetScr.y - CLAW_GRAB_OFFSET, 12, m.H - 140)
       : clampValue(m.H - 250, 12, m.H - 140);
     m.drop = { target, dropY, key: target ? target.key : null };
     resetClawState(true);
-    if (target) target.node.classList.add('is-target');
+    if (target) {
+      target.node.classList.add('is-target');
+      target.node.style.zIndex = '900';
+    }
     m.clawX = clampValue(m.clawX, m.minX, m.maxX);
     m.rail.classList.add('is-diving');
     m.rail.style.setProperty('--claw-y', Math.round(dropY) + 'px');
@@ -1252,16 +1326,18 @@
       if (idx >= 0) m.bodies.splice(idx, 1);
       t.node.remove();
       wakePile();
-      const radius = m.r * 3.25;
+      const radius = m.r * 3.6;
       m.bodies.forEach((b) => {
         const dx = b.x - t.x;
         const dy = b.y - t.y;
-        const dist = Math.hypot(dx, dy) || 1;
+        const dz = b.z - t.z;
+        const dist = Math.hypot(dx, dy, dz) || 1;
         if (dist >= radius) return;
-        const force = (1 - dist / radius) * 230;
-        b.vx += (dx / dist) * force * 0.7;
-        b.vy -= force * 0.64;
-        b.va += (dx >= 0 ? 1 : -1) * force * 0.55;
+        const force = (1 - dist / radius) * 215;
+        b.vx += (dx / dist) * force * 0.72;
+        b.vz += (dz / dist) * force * 0.5;
+        b.vy += (1 - dist / radius) * 34 + (dy > 0 ? dy / dist : 0) * force * 0.22;
+        b.va += (dx >= 0 ? 1 : -1) * force * 0.34;
       });
       m.holding = t.key;
       renderHolding(t.key);
@@ -1297,7 +1373,8 @@
     const minX = m.bounds.left + m.r + 2;
     const maxX = m.bounds.right - m.r - 2;
     const x = minX + Math.random() * Math.max(1, maxX - minX);
-    spawnBody(k, x, -m.r - 18, (Math.random() - 0.5) * 50, 120 + Math.random() * 80);
+    const z = clampValue(m.D * (0.1 + Math.random() * 0.8), 0, m.D);
+    spawnBody(k, x, topSpawnY(m, z) + m.r * 0.4, z, (Math.random() - 0.5) * 70, 0, (Math.random() - 0.5) * 36);
     wakePile();
   }
 
@@ -1307,25 +1384,32 @@
     const bodies = m.bodies;
     const count = bodies.length;
     if (!count) return;
-    const steps = 2;
+    const steps = Math.max(PILE_STEPS, Math.ceil(dt / 0.008));
     const h = dt / steps;
     const r = m.r;
     const minDist = r * 2;
-    const left = m.bounds.left + r;
-    const right = m.bounds.right - r;
-    const floor = m.bounds.floor - r;
+    const xMin = m.bounds.left + r;
+    const xMax = m.bounds.right - r;
+    const zMax = m.D;
+    const radToDeg = 180 / Math.PI;
     for (let s = 0; s < steps; s++) {
       for (let i = 0; i < count; i++) {
         const b = bodies[i];
         if (b.asleep) continue;
-        b.vy += 2300 * h;
+        b.vy -= PILE_GRAVITY * h;
         b.x += b.vx * h;
         b.y += b.vy * h;
+        b.z += b.vz * h;
         b.angle += b.va * h;
-        b.vx *= 0.999;
-        b.va *= 0.986;
+        b.vx *= 0.9995;
+        b.vz *= 0.9985;
+        b.vy = clampValue(b.vy, -2600, 2500);
+        b.vx = clampValue(b.vx, -1700, 1700);
+        b.vz = clampValue(b.vz, -900, 900);
+        b.va = clampValue(b.va, -520, 520);
       }
-      for (let iter = 0; iter < 8; iter++) {
+
+      for (let iter = 0; iter < PILE_SOLVER_ITERS; iter++) {
         for (let i = 0; i < count; i++) {
           const a = bodies[i];
           for (let j = i + 1; j < count; j++) {
@@ -1333,81 +1417,133 @@
             if (a.asleep && b.asleep) continue;
             let dx = b.x - a.x;
             let dy = b.y - a.y;
-            let d2 = dx * dx + dy * dy;
+            let dz = b.z - a.z;
+            let d2 = dx * dx + dy * dy + dz * dz;
             if (d2 >= minDist * minDist) continue;
             if (a.asleep) { a.asleep = false; a.sleepHits = 0; }
             if (b.asleep) { b.asleep = false; b.sleepHits = 0; }
-            if (d2 < 0.0001) { dx = (i % 2 ? 1 : -1) * 0.1; dy = -0.1; d2 = 0.02; }
+            if (d2 < 0.0001) {
+              dx = (i % 2 ? 1 : -1) * 0.12;
+              dy = 0.08;
+              dz = ((i + j) % 2 ? 1 : -1) * 0.08;
+              d2 = dx * dx + dy * dy + dz * dz;
+            }
             const dist = Math.sqrt(d2);
             const nx = dx / dist;
             const ny = dy / dist;
+            const nz = dz / dist;
             const overlap = minDist - dist;
             const push = overlap * 0.5;
             a.x -= nx * push;
             a.y -= ny * push;
+            a.z -= nz * push;
             b.x += nx * push;
             b.y += ny * push;
-            const vn = (b.vx - a.vx) * nx + (b.vy - a.vy) * ny;
+            b.z += nz * push;
+            const rvx = b.vx - a.vx;
+            const rvy = b.vy - a.vy;
+            const rvz = b.vz - a.vz;
+            const vn = rvx * nx + rvy * ny + rvz * nz;
             if (vn < 0) {
-              const jimp = -(1 + 0.08) * vn * 0.5;
+              const jimp = -(1 + 0.07) * vn * 0.5;
               a.vx -= jimp * nx;
               a.vy -= jimp * ny;
+              a.vz -= jimp * nz;
               b.vx += jimp * nx;
               b.vy += jimp * ny;
-              const tx = -ny;
-              const ty = nx;
-              const vt = (b.vx - a.vx) * tx + (b.vy - a.vy) * ty;
-              const jt = vt * 0.35;
-              a.vx += jt * tx;
-              a.vy += jt * ty;
-              b.vx -= jt * tx;
-              b.vy -= jt * ty;
-              a.va -= jt * 1.4;
-              b.va += jt * 1.4;
+              b.vz += jimp * nz;
+              // 切向摩擦：既让球面互相带动，也给屏幕内的滚动一点角速度。
+              const tx = rvx - vn * nx;
+              const ty = rvy - vn * ny;
+              const tz = rvz - vn * nz;
+              const vt = Math.hypot(tx, ty, tz);
+              if (vt > 0.01) {
+                const f = Math.min(vt * 0.34, Math.abs(jimp) * 0.5);
+                const ux = tx / vt;
+                const uy = ty / vt;
+                const uz = tz / vt;
+                a.vx += f * ux;
+                a.vy += f * uy;
+                a.vz += f * uz;
+                b.vx -= f * ux;
+                b.vy -= f * uy;
+                b.vz -= f * uz;
+                const spin = f * radToDeg * 0.16;
+                a.va += (ux >= 0 ? 1 : -1) * spin;
+                b.va -= (ux >= 0 ? 1 : -1) * spin;
+              }
             }
           }
         }
-        for (let i = 0; i < count; i++) {
-          const b = bodies[i];
-          if (b.asleep) continue;
-          if (b.x < left) {
-            b.x = left;
-            if (b.vx < 0) b.vx = -b.vx * 0.24;
-            b.va *= 0.82;
-          } else if (b.x > right) {
-            b.x = right;
-            if (b.vx > 0) b.vx = -b.vx * 0.24;
-            b.va *= 0.82;
-          }
-          if (b.y > floor) {
-            b.y = floor;
-            if (b.vy > 0) b.vy = Math.abs(b.vy) > 85 ? -b.vy * 0.1 : 0;
-            b.vx *= 0.82;
-            b.va *= 0.8;
-            if (Math.abs(b.vx) < 5) b.vx = 0;
-          }
-          // Calm a settled pile: small residual motion should not keep the stack shuffling for seconds.
-          if (Math.abs(b.vx) < 16) b.vx *= 0.95;
-          if (Math.abs(b.vy) < 26) b.vy *= 0.95;
-          if (Math.abs(b.va) < 28) b.va *= 0.94;
-          b.vx = clampValue(b.vx, -1500, 1500);
-          b.vy = clampValue(b.vy, -2400, 2600);
-          b.va = clampValue(b.va, -460, 460);
+
+      }
+
+      for (let i = 0; i < count; i++) {
+        const b = bodies[i];
+        if (b.asleep) continue;
+        if (b.x < xMin) {
+          b.x = xMin;
+          if (b.vx < 0) b.vx = -b.vx * 0.3;
+          b.va *= 0.9;
+        } else if (b.x > xMax) {
+          b.x = xMax;
+          if (b.vx > 0) b.vx = -b.vx * 0.3;
+          b.va *= 0.9;
         }
-        for (let i = 0; i < count; i++) {
-          const b = bodies[i];
-          if (b.asleep) continue;
-          if (Math.hypot(b.vx, b.vy) < 20 && Math.abs(b.va) < 30) {
-            b.sleepHits += 1;
-            if (b.sleepHits >= 18) {
-              b.asleep = true;
-              b.vx = 0;
-              b.vy = 0;
-              b.va = 0;
-            }
+        if (b.z < 0) {
+          b.z = 0;
+          if (b.vz < 0) b.vz = -b.vz * 0.24;
+        } else if (b.z > zMax) {
+          b.z = zMax;
+          if (b.vz > 0) b.vz = -b.vz * 0.24;
+        }
+        if (b.y < r) {
+          b.y = r;
+          const impact = Math.max(0, -b.vy);
+          if (impact > 90) {
+            b.vy = impact * 0.24;
+            b.vx *= 0.9;
+            b.vz *= 0.84;
           } else {
-            b.sleepHits = 0;
+            b.vy = 0;
           }
+          // 地板滚动阻力 + 让转动跟随水平速度，看起来像球在滚而不是贴纸在转。
+          b.vx *= 0.992;
+          b.vz *= 0.985;
+          const targetSpin = (b.vx / r) * radToDeg;
+          b.va += (targetSpin - b.va) * Math.min(1, h * 24);
+          if (Math.abs(b.vx) < 3.5) b.vx = 0;
+          if (Math.abs(b.vz) < 3.5) b.vz = 0;
+        }
+        if (b.y <= r + 1.2) {
+          const targetSpin = (b.vx / r) * radToDeg;
+          b.va += (targetSpin - b.va) * Math.min(1, h * 16);
+        }
+        if (Math.abs(b.vx) < 18) b.vx *= 0.94;
+        if (Math.abs(b.vy) < 28) b.vy *= 0.94;
+        if (Math.abs(b.vz) < 14) b.vz *= 0.93;
+        if (Math.abs(b.va) < 22) b.va *= 0.93;
+        b.vx = clampValue(b.vx, -1700, 1700);
+        b.vy = clampValue(b.vy, -2600, 2500);
+        b.vz = clampValue(b.vz, -900, 900);
+        b.va = clampValue(b.va, -520, 520);
+      }
+
+
+      for (let i = 0; i < count; i++) {
+        const b = bodies[i];
+        if (b.asleep) continue;
+        if (Math.hypot(b.vx, b.vy, b.vz) < 14 && Math.abs(b.va) < 20) {
+          b.sleepHits += 1;
+          if (b.sleepHits >= 34) {
+            b.asleep = true;
+            b.vx = 0;
+            b.vy = 0;
+            b.vz = 0;
+            b.va = 0;
+          }
+        } else {
+          b.sleepHits = 0;
         }
       }
     }
@@ -1416,10 +1552,32 @@
   function renderMachine() {
     const m = machine;
     if (!m) return;
+    const half = (m.r * 2) / CAPSULE_FILL / 2;
     for (let i = 0; i < m.bodies.length; i++) {
       const b = m.bodies[i];
-      const half = (m.r * 2) / CAPSULE_FILL / 2;
-      b.node.style.transform = 'translate3d(' + (b.x - half).toFixed(1) + 'px,' + (b.y - half).toFixed(1) + 'px,0) rotate(' + b.angle.toFixed(2) + 'deg)';
+      const s = depthScale(b.z, m);
+      const sy = depthFloorScreen(b.z, m) - b.y * s;
+      b.node.style.transform =
+        'translate3d(' + (b.x - half).toFixed(1) + 'px,' + (sy - half).toFixed(1) + 'px,0) ' +
+        'scale(' + s.toFixed(3) + ')';
+      b.node.style.setProperty('--ball-angle', b.angle.toFixed(2) + 'deg');
+      b.node.style.zIndex = String(100 + Math.round(clampValue(b.z / m.D, 0, 1) * 780));
+      const dim = Number((0.76 + 0.24 * clampValue(b.z / m.D, 0, 1)).toFixed(2));
+      if (b.shownDim !== dim) {
+        b.shownDim = dim;
+        b.node.style.setProperty('--dim', String(dim));
+      }
+      const lift = clampValue((b.y - m.r) / (m.r * 3.2), 0, 1);
+      const shA = (0.52 - lift * 0.32).toFixed(2);
+      const shY = (7 + lift * 7).toFixed(1);
+      const shB = (5 + lift * 8).toFixed(1);
+      const shTag = shA + '|' + shY + '|' + shB;
+      if (b.shownShadow !== shTag) {
+        b.shownShadow = shTag;
+        b.node.style.setProperty('--sh-a', shA);
+        b.node.style.setProperty('--sh-y', shY + 'px');
+        b.node.style.setProperty('--sh-b', shB + 'px');
+      }
     }
     m.rail.style.setProperty('--claw-x', (m.clawX - m.W / 2).toFixed(1) + 'px');
   }
@@ -1429,7 +1587,7 @@
     if (!m || m.dead) return;
     const elapsed = (ts - m.lastTs) / 1000;
     m.lastTs = ts;
-    const dt = clampValue(Number.isFinite(elapsed) ? elapsed : 0.016, 0, 0.032);
+    const dt = clampValue(Number.isFinite(elapsed) ? elapsed : 0.016, 0, 0.1);
     if (!m.paused && !m.busy && !rollModal && !settingsModal) {
       let dir = 0;
       if (m.keys.has(-1) || m.hold === -1) dir -= 1;
@@ -1442,7 +1600,10 @@
       }
     }
     if (!m.paused) stepPhysics(dt);
-    if (!m.paused && !m.busy && performance.now() - m.idleSince > 2600) freezePile();
+    if (!m.paused && !m.busy) {
+      m.idleSim += dt * 1000;
+      if (m.idleSim > PILE_FREEZE_MS) freezePile();
+    }
     renderMachine();
     m.raf = requestAnimationFrame(machineTick);
   }
