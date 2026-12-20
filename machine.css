@@ -25,16 +25,36 @@
 .claw-cabinet::after {
   content: "";
   position: absolute;
-  left: 34px;
-  right: 34px;
-  top: 5px;
-  height: 7px;
+  left: 56px;
+  right: 56px;
+  top: 3px;
+  height: 9px;
   z-index: 4;
-  border-radius: 8px;
-  background: radial-gradient(circle, #fffbe0 0 2.4px, #ff7a3c 2.4px 4.6px, transparent 5px) 0 0 / 24px 7px repeat-x;
-  opacity: 0.95;
+  border-radius: 7px;
+  background:
+    radial-gradient(circle, #fffde7 0 2.1px, #fff5a6 2.1px 3.5px, #ffb52e 3.5px 4.6px, rgba(255, 181, 46, 0) 5px) 0 50% / 26px 9px repeat-x;
+  filter: drop-shadow(0 0 3px rgba(255, 240, 150, 0.9)) drop-shadow(0 1px 0 rgba(122, 62, 0, 0.45));
+  animation: marqueeChase 1.25s linear infinite;
   pointer-events: none;
 }
+@keyframes marqueeChase {
+  from { background-position-x: 0; }
+  to { background-position-x: 26px; }
+}
+.cabinet-rivet {
+  position: absolute;
+  top: 2px;
+  z-index: 6;
+  width: 10px;
+  height: 10px;
+  border: 2px solid #4a2600;
+  border-radius: 50%;
+  background: radial-gradient(circle at 34% 30%, #fffbe0 0 22%, #ffd21f 34% 58%, #d28100 74%, #7a4300 100%);
+  box-shadow: 0 1px 0 #3b1d00, inset 0 -1px 1px rgba(42, 18, 0, 0.35);
+  pointer-events: none;
+}
+.cabinet-rivet--tl { left: 28px; }
+.cabinet-rivet--tr { right: 28px; }
 .claw-scene {
   position: relative;
   aspect-ratio: 1480 / 820;
@@ -58,11 +78,144 @@
 .claw-page.is-busy .claw-scene { cursor: progress; }
 
 /* 场景亮度 / 背景装饰 */
+.claw-backdrop::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 52% 56% at 50% 40%, rgba(255, 247, 186, 0.28), rgba(255, 228, 92, 0.1) 42%, transparent 74%),
+    radial-gradient(circle, rgba(255, 255, 255, 0.2) 0 1.5px, transparent 2.2px) 0 0 / 17px 17px;
+  opacity: 0.86;
+  -webkit-mask-image: radial-gradient(ellipse 86% 82% at 50% 42%, #000 0%, rgba(0, 0, 0, 0.72) 46%, transparent 82%);
+  mask-image: radial-gradient(ellipse 86% 82% at 50% 42%, #000 0%, rgba(0, 0, 0, 0.72) 46%, transparent 82%);
+}
+.claw-backdrop .bg-beam { opacity: 0.25; }
 .claw-backdrop .neon-sign { top: 4.2%; left: 3.8%; }
 .claw-backdrop .bg-sticker { top: 24%; right: 3.4%; }
 .claw-backdrop .bg-skull { top: 1.5%; right: 3.5%; opacity: 0.9; }
 .claw-backdrop .bg-hazard { z-index: 3; height: 18px; opacity: 0.96; }
-.claw-glass { z-index: 40; }
+
+/* 玻璃顶灯串：落在机台顶部，像一排小彩灯挂在招牌上方 */
+.glass-lights {
+  position: absolute;
+  left: 5%;
+  top: 1.6%;
+  z-index: 0;
+  width: 90%;
+  height: auto;
+  aspect-ratio: 1200 / 105;
+  overflow: visible;
+  pointer-events: none;
+}
+.glass-bulb {
+  animation: bulbTwinkle 2.8s ease-in-out infinite;
+  animation-delay: var(--d, 0s);
+}
+.glass-bulb-glow {
+  opacity: 0.52;
+  filter: blur(3.5px);
+}
+@keyframes bulbTwinkle {
+  0%, 100% { opacity: 0.78; }
+  50% { opacity: 1; }
+}
+
+/* 瞄准光锥：跟着抓爪横向走，像机台上的聚光灯 */
+.claw-spot {
+  position: absolute;
+  top: 34px;
+  left: calc(50% + var(--claw-x, 0px));
+  z-index: 0;
+  width: clamp(105px, 15vw, 188px);
+  height: 68%;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+.claw-spot-cone {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 100%;
+  clip-path: polygon(42% 0, 58% 0, 100% 100%, 0 100%);
+  background: linear-gradient(180deg, rgba(255, 248, 186, 0.62) 0%, rgba(255, 232, 128, 0.27) 38%, rgba(255, 224, 92, 0.08) 78%, transparent 100%);
+  filter: blur(1.5px);
+  transform-origin: 50% 0;
+  mix-blend-mode: screen;
+  animation: spotBreathe 3.8s ease-in-out infinite;
+  pointer-events: none;
+}
+.claw-spot-ring {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  width: 66%;
+  aspect-ratio: 2.6 / 1;
+  transform: translateX(-50%);
+  border: 2.5px dashed rgba(255, 244, 160, 0.92);
+  border-radius: 50%;
+  background: radial-gradient(ellipse at 50% 50%, rgba(255, 244, 160, 0.3), transparent 66%);
+  box-shadow: 0 0 16px rgba(255, 232, 120, 0.45), inset 0 0 10px rgba(255, 232, 120, 0.3);
+  animation: spotRing 2.8s ease-in-out infinite;
+  pointer-events: none;
+}
+.claw-spot-ring::after {
+  content: "";
+  position: absolute;
+  inset: 22% 18%;
+  border: 1.5px solid rgba(255, 244, 160, 0.55);
+  border-radius: 50%;
+}
+@keyframes spotBreathe {
+  0%, 100% { opacity: 0.62; transform: scaleX(0.94); }
+  50% { opacity: 0.9; transform: scaleX(1.05); }
+}
+@keyframes spotRing {
+  0%, 100% { opacity: 0.68; transform: translateX(-50%) scale(0.95); }
+  50% { opacity: 1; transform: translateX(-50%) scale(1.04); }
+}
+
+/* 玻璃：反光、斜向光带与揭幕扫光（全部静态，扭蛋本身不旋转） */
+.claw-glass {
+  z-index: 40;
+  overflow: hidden;
+  pointer-events: none;
+}
+.claw-glass::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(104deg, transparent 0 6.6%, rgba(255, 255, 255, 0.17) 7% 8.8%, transparent 9.4% 19.5%, rgba(255, 255, 255, 0.08) 19.9% 21.2%, transparent 21.8%),
+    radial-gradient(ellipse 66% 40% at 50% -8%, rgba(255, 255, 255, 0.34), transparent 72%),
+    radial-gradient(circle at 10% 6%, rgba(255, 255, 255, 0.3), transparent 24%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.07), transparent 20%);
+  opacity: 0.9;
+}
+.claw-glass::after {
+  content: "";
+  position: absolute;
+  top: -20%;
+  bottom: -20%;
+  left: -36%;
+  width: 24%;
+  background: linear-gradient(90deg, transparent 0%, rgba(255, 255, 255, 0.2) 34%, rgba(255, 252, 220, 0.66) 50%, rgba(255, 255, 255, 0.22) 66%, transparent 100%);
+  transform: skewX(-17deg);
+  mix-blend-mode: screen;
+  opacity: 0;
+  pointer-events: none;
+}
+.claw-page.is-revealing .claw-glass::after {
+  animation: glassReveal 1.12s cubic-bezier(0.22, 0.7, 0.2, 1) 1;
+}
+@keyframes glassReveal {
+  0% { left: -36%; opacity: 0; }
+  14% { opacity: 0.9; }
+  100% { left: 112%; opacity: 0; }
+}
 
 /* 玻璃内的扭蛋堆：JS 逐帧写 transform，不能保留旧浮动动画 */
 .claw-field {
@@ -84,6 +237,101 @@
   background:
     radial-gradient(ellipse at 50% 104%, rgba(3, 10, 36, 0.62) 0%, rgba(3, 10, 36, 0.26) 44%, transparent 72%),
     linear-gradient(180deg, transparent 58%, rgba(3, 10, 36, 0.18) 100%);
+}
+/* 机台底部的霓虹灯带：给扭蛋堆一条发亮的落脚线 */
+.claw-field::after {
+  content: "";
+  position: absolute;
+  left: 3.5%;
+  right: 7.8%;
+  bottom: 5px;
+  height: 4px;
+  z-index: 0;
+  border-radius: 999px;
+  background: linear-gradient(90deg, transparent 0%, #3ee8ff 10%, #fff27a 32%, #ff6ea6 54%, #8d7cff 74%, #3ee8ff 90%, transparent 100%);
+  box-shadow: 0 0 10px rgba(84, 232, 255, 0.9), 0 0 22px rgba(255, 107, 166, 0.6);
+  filter: blur(1.2px);
+  opacity: 0.72;
+  pointer-events: none;
+}
+/* 落地冲击环：只在扭蛋真正砸到堆里时闪一下，让碰撞看得见 */
+.impact-fx {
+  position: absolute;
+  z-index: 880;
+  width: var(--fx-w, 42px);
+  height: calc(var(--fx-w, 42px) * 0.42);
+  margin-left: calc(var(--fx-w, 42px) * -0.5);
+  margin-top: calc(var(--fx-w, 42px) * -0.21);
+  border: 2.5px solid var(--fx-color, #ffe45c);
+  border-radius: 50%;
+  box-shadow: 0 0 10px var(--fx-color, #ffe45c), inset 0 0 8px rgba(255, 248, 214, 0.55);
+  opacity: 0;
+  pointer-events: none;
+  animation: impactRing 0.52s cubic-bezier(0.16, 0.72, 0.3, 1) forwards;
+}
+.impact-fx::before,
+.impact-fx::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 112%;
+  height: 2px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, transparent, var(--fx-color, #ffe45c), transparent);
+  transform: translate(-50%, -50%);
+  opacity: 0.9;
+}
+.impact-fx::after { transform: translate(-50%, -50%) rotate(90deg); }
+.impact-fx.is-strong {
+  border-width: 3.5px;
+  box-shadow: 0 0 18px var(--fx-color, #ffe45c), inset 0 0 10px rgba(255, 248, 214, 0.7);
+}
+@keyframes impactRing {
+  0% { transform: scale(0.34, 0.28); opacity: 0; }
+  16% { opacity: 0.95; }
+  100% { transform: scale(1.56, 1.3); opacity: 0; }
+}
+/* 落定星屑：整批扭蛋倒稳后，从蛋堆中心炸开一圈小星星 */
+.spark-burst {
+  position: absolute;
+  z-index: 950;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+.spark-burst::before {
+  content: "";
+  position: absolute;
+  left: -20px;
+  top: -20px;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #fff 0 12%, rgba(255, 244, 168, 0.92) 26%, rgba(255, 244, 168, 0) 68%);
+  animation: burstFlash 0.46s ease-out forwards;
+}
+.spark-burst i {
+  position: absolute;
+  left: calc(var(--sz, 10px) * -0.5);
+  top: calc(var(--sz, 10px) * -0.5);
+  width: var(--sz, 10px);
+  height: var(--sz, 10px);
+  background: var(--c, #ffe45c);
+  clip-path: polygon(50% 0, 61% 36%, 96% 50%, 61% 64%, 50% 100%, 39% 64%, 4% 50%, 39% 36%);
+  filter: drop-shadow(0 0 5px var(--c, #ffe45c));
+  opacity: 0;
+  animation: burstStar 0.86s cubic-bezier(0.14, 0.72, 0.28, 1) var(--d, 0s) forwards;
+}
+@keyframes burstFlash {
+  0% { transform: scale(0.25); opacity: 0; }
+  18% { opacity: 1; }
+  100% { transform: scale(2.6); opacity: 0; }
+}
+@keyframes burstStar {
+  0% { transform: translate(0, 0) scale(0.2) rotate(0deg); opacity: 0; }
+  18% { opacity: 1; }
+  100% { transform: translate(var(--dx, 0px), var(--dy, 0px)) scale(1) rotate(var(--rot, 120deg)); opacity: 0; }
 }
 .pile-capsule {
   position: absolute;
@@ -119,6 +367,7 @@
   position: relative;
   z-index: 1;
   width: 136px;
+  filter: drop-shadow(0 6px 0 rgba(9, 18, 48, 0.35)) drop-shadow(0 0 10px rgba(255, 236, 140, 0.4));
 }
 .claw-rig-svg {
   position: relative;
@@ -197,6 +446,16 @@
     linear-gradient(180deg, rgba(255, 255, 255, 0.06), transparent 42%),
     linear-gradient(180deg, #142a86 0%, #07123f 100%);
 }
+.claw-console::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 46%;
+  background: linear-gradient(180deg, rgba(93, 227, 255, 0.13), transparent);
+  pointer-events: none;
+}
 .console-plate {
   display: flex;
   flex-direction: column;
@@ -213,6 +472,7 @@
   line-height: 1.2;
   letter-spacing: 0.14em;
   white-space: nowrap;
+  text-shadow: 0 0 10px rgba(84, 232, 255, 0.55);
 }
 .console-count {
   color: var(--cream);
@@ -222,7 +482,7 @@
   line-height: 1.45;
   letter-spacing: 0.01em;
 }
-.console-count b { color: var(--yellow); font-size: 15px; }
+.console-count b { color: var(--yellow); font-size: 15px; text-shadow: 0 0 10px rgba(255, 220, 90, 0.45); }
 .claw-controls {
   display: flex;
   align-items: center;
@@ -263,9 +523,11 @@
   min-width: 146px;
   padding: 0 20px;
   background: linear-gradient(180deg, #fff47c 0%, #ffd21f 52%, #ffab00 100%);
+  box-shadow: 0 6px 0 #030a24, 0 0 22px rgba(255, 210, 31, 0.38), inset 0 3px 0 rgba(255, 255, 255, 0.55);
   font-size: 21px;
   letter-spacing: 0.04em;
 }
+.claw-key--drop:hover { box-shadow: 0 6px 0 #030a24, 0 0 28px rgba(255, 210, 31, 0.58), inset 0 3px 0 rgba(255, 255, 255, 0.55); }
 .claw-key--drop .icon { color: var(--red); width: 26px; height: 26px; }
 .claw-page.is-busy .claw-controls,
 .claw-page.is-busy .console-refill { opacity: 0.45; pointer-events: none; }
@@ -384,6 +646,10 @@
 
 @media (max-width: 1100px) {
   .claw-cabinet { padding: 12px 12px 0; }
+  .claw-cabinet::after { left: 46px; right: 46px; }
+  .cabinet-rivet--tl { left: 22px; }
+  .cabinet-rivet--tr { right: 22px; }
+  .glass-lights { left: 4%; width: 92%; }
   .claw-console { flex-wrap: wrap; justify-content: center; gap: 10px 14px; }
   .console-plate { flex: 1 1 100%; flex-direction: row; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 4px 12px; }
   .console-refill { margin-left: auto; }
@@ -391,7 +657,12 @@
 @media (max-width: 760px) {
   .claw-page.brawl-page { padding-top: 0; }
   .claw-cabinet { padding: 8px 8px 0; border-width: 4px; border-radius: 28px; }
-  .claw-cabinet::after { left: 18px; right: 18px; top: 2px; }
+  .claw-cabinet::after { left: 14px; right: 14px; top: 1px; height: 7px; background-size: 26px 7px; }
+  .cabinet-rivet { display: none; }
+  .glass-lights { left: 7%; width: 86%; top: 1.2%; }
+  .claw-spot { top: 20px; width: 96px; height: 64%; }
+  .claw-spot-ring { border-width: 2px; }
+  .claw-spot-ring::after { border-width: 1px; }
   .claw-scene { border-width: 3px; border-radius: 22px 22px 0 0; }
   .claw-console { padding: 10px 12px; gap: 9px 10px; min-height: 0; }
   .console-plate { flex: 1 1 100%; flex-direction: column; align-items: flex-start; gap: 3px; }
@@ -411,4 +682,7 @@
 @media (prefers-reduced-motion: reduce) {
   .shell-rays, .shell-capsule { animation: none; }
   .claw-rope, .claw-arm, .claw-key, .console-refill, .claw-carriage { transition: none; }
+  .claw-cabinet::after, .glass-bulb, .claw-spot-cone, .claw-spot-ring { animation: none; }
+  .claw-glass::after, .impact-fx, .spark-burst { display: none; }
+  .claw-spot-cone { opacity: 0.6; }
 }

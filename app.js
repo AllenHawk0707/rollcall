@@ -584,6 +584,29 @@
     </span>`;
   }
 
+  function glassLightsHtml() {
+    const colors = ['#ffe45c', '#ff6b86', '#54e8ff', '#ffd21f', '#c39bff'];
+    let bulbs = '';
+    for (let i = 0; i < 15; i++) {
+      const t = 0.07 + (i / 14) * 0.86;
+      const x = 26 + 1148 * t;
+      const y = 8 + 176 * t * (1 - t);
+      const c = colors[i % colors.length];
+      const d = ((i * 0.37) % 2.4).toFixed(2);
+      bulbs += `<g class="glass-bulb" style="--c:${c};--d:${d}s">` +
+        `<line x1="${x.toFixed(1)}" y1="${y.toFixed(1)}" x2="${x.toFixed(1)}" y2="${(y + 16).toFixed(1)}" stroke="#0b1233" stroke-width="4" stroke-linecap="round"/>` +
+        `<line x1="${x.toFixed(1)}" y1="${y.toFixed(1)}" x2="${x.toFixed(1)}" y2="${(y + 14).toFixed(1)}" stroke="${c}" stroke-width="1.7" stroke-linecap="round" opacity="0.9"/>` +
+        `<circle class="glass-bulb-glow" cx="${x.toFixed(1)}" cy="${(y + 26).toFixed(1)}" r="18" fill="${c}"/>` +
+        `<circle cx="${x.toFixed(1)}" cy="${(y + 26).toFixed(1)}" r="7.5" fill="${c}" stroke="#0b1233" stroke-width="3.6"/>` +
+        `<circle cx="${(x - 2.1).toFixed(1)}" cy="${(y + 23.7).toFixed(1)}" r="2" fill="#fff8e6" opacity="0.9"/>` +
+        '</g>';
+    }
+    return `<svg class="glass-lights" viewBox="0 0 1200 105" preserveAspectRatio="xMidYMin meet" aria-hidden="true" focusable="false">` +
+      `<path d="M26 8 Q600 96 1174 8" fill="none" stroke="#0b1233" stroke-width="6" stroke-linecap="round" opacity="0.85"/>` +
+      `<path d="M26 8 Q600 96 1174 8" fill="none" stroke="#3d2a12" stroke-width="2.4" stroke-linecap="round"/>` +
+      bulbs + '</svg>';
+  }
+
   function clawViewHtml() {
     const cast = currentCast();
     const keys = castKeys(cast);
@@ -598,11 +621,14 @@
     ].map((s) => `<span class="bg-star ${s.cls}">${icon(s.icon)}</span>`).join('');
     return `<section class="claw-page brawl-page" aria-label="星斗抓抓机">
       <div class="claw-cabinet">
-        <div class="claw-scene" id="clawScene" role="group" tabindex="-1" aria-label="扭蛋机台：拖动玻璃或按方向键移动抓爪，按空格或点击下爪抓取">
+        <span class="cabinet-rivet cabinet-rivet--tl" aria-hidden="true"></span>
+        <span class="cabinet-rivet cabinet-rivet--tr" aria-hidden="true"></span>
+        <div class="claw-scene" id="clawScene" data-drop="ready" role="group" tabindex="-1" aria-label="扭蛋机台：拖动玻璃或按方向键移动抓爪，按空格或点击下爪抓取">
           <div class="claw-backdrop" aria-hidden="true">
             <span class="bg-beam bg-beam--a"></span>
             <span class="bg-beam bg-beam--b"></span>
             <span class="bg-beam bg-beam--c"></span>
+            ${glassLightsHtml()}
             <div class="neon-sign">
               <span class="neon-sign-top">STARR</span>
               <span class="neon-sign-main">CLAW</span>
@@ -622,6 +648,7 @@
 
           <div class="claw-rail" id="clawRail" aria-hidden="true">
             <span class="rail-bar"></span>
+            <span class="claw-spot"><span class="claw-spot-cone"></span><span class="claw-spot-ring"></span></span>
             <div class="claw-carriage">
               <span class="claw-rope"></span>
               <div class="claw-rig">
@@ -928,6 +955,12 @@
   const PILE_STEPS = 4;
   const PILE_SOLVER_ITERS = 9;
   const PILE_FREEZE_MS = 3000;
+  const DROP_LEAD_MS = 90; // 开场先让霓虹灯/抓爪亮个相，再落第一颗
+  const DROP_STAGGER_MS = 24; // 每颗扭蛋依次落下的间隔
+  const DROP_JITTER_MS = 16;
+  const DROP_QUIET_SPEED = 62; // 全场速度低于它并持续一小会儿，就算落稳了
+  const DROP_QUIET_MS = 180;
+  const DROP_MAX_MS = 4200; // 兜底：无论如何不让操作等超过这个时间
   let machine = null;
   let lastJudgedRoll = null;
   let lastJudgeAt = 0;
@@ -1009,7 +1042,9 @@
       vz: vz == null ? 0 : vz,
       asleep: false,
       sleepHits: 0,
-      shownDim: -1
+      shownDim: -1,
+      fxPrevVy: null,
+      fxAt: 0
     };
     m.bodies.push(body);
     return body;
@@ -1045,10 +1080,20 @@
     if (changed) renderMachine();
   }
 
+  function setDropBusy(m, on) {
+    m.busy = on;
+    const page = m.scene.closest('.claw-page');
+    if (page) page.classList.toggle('is-busy', on);
+    if (on) m.scene.setAttribute('aria-busy', 'true');
+    else m.scene.removeAttribute('aria-busy');
+    m.scene.dataset.drop = on ? 'dropping' : 'ready';
+  }
+
   function initPile(keys, options = {}) {
     const m = machine;
     if (!m) return;
     m.bodies = [];
+    m.dropIn = null;
     m.field.innerHTML = '';
     const r = m.r;
     const xMin = m.bounds.left + r;
@@ -1057,26 +1102,160 @@
     const cols = Math.max(8, Math.min(11, Math.round(span / (r * 1.9))));
     const zLo = m.D * 0.08;
     const zHi = m.D * 0.92;
-    keys.forEach((key, i) => {
+    const plan = keys.map((key, i) => {
       const col = i % cols;
       const jitterX = (Math.random() - 0.5) * r * 0.86;
       const x = clampValue(xMin + ((col + 0.5) / cols) * span + jitterX, xMin, xMax);
       const z = clampValue(zLo + Math.random() * (zHi - zLo), 0, m.D);
-      const y = topSpawnY(m, z) + (i % 6) * r * 1.05 + Math.random() * r * 1.8;
-      spawnBody(
-        key, x, y, z,
-        (Math.random() - 0.5) * 80,
-        0,
-        (Math.random() - 0.5) * 46
-      );
+      return { key, x, z };
     });
-    if (options.instant) {
-      // 首次进场直接预演到稳定状态：开门就是满满一池，不把整台机器下成一场"扭蛋雨"。
+    if (options.instant || reducedMotion) {
+      plan.forEach((p, i) => {
+        const y = topSpawnY(m, p.z) + (i % 6) * r * 1.05 + Math.random() * r * 1.8;
+        spawnBody(p.key, p.x, y, p.z, (Math.random() - 0.5) * 80, 0, (Math.random() - 0.5) * 46);
+      });
       for (let i = 0; i < 190; i++) stepPhysics(1 / 60);
       freezePile();
-    } else {
-      wakePile();
+      setDropBusy(m, false);
+      return;
     }
+    // 开场/换批：先定好每一颗的相对出场时刻；等第一帧真正画出机台后再起算，
+    // 这样即使首屏渲染较慢，也总能看到扭蛋逐颗从机台上沿落下，而不是一口气全砸出来。
+    const queue = plan.map((p, i) => ({
+      key: p.key,
+      x: p.x,
+      z: p.z,
+      y: (depthFloorScreen(p.z, m) + m.r * (0.55 + Math.random() * 0.5)) / depthScale(p.z, m),
+      vx: (Math.random() - 0.5) * 90,
+      vy: -(70 + Math.random() * 85),
+      vz: (Math.random() - 0.5) * 44,
+      at: DROP_LEAD_MS + i * DROP_STAGGER_MS + Math.random() * DROP_JITTER_MS
+    })).sort((a, b) => a.at - b.at);
+    m.dropIn = { queue, startedAt: 0, quietMs: 0, active: true };
+    setDropBusy(m, true);
+  }
+
+  function maxBodySpeed(m) {
+    let maxSpeed = 0;
+    for (let i = 0; i < m.bodies.length; i++) {
+      const b = m.bodies[i];
+      const speed = Math.hypot(b.vx, b.vy, b.vz);
+      if (speed > maxSpeed) maxSpeed = speed;
+    }
+    return maxSpeed;
+  }
+
+  function updateDropIn(now, dt) {
+    const m = machine;
+    const d = m && m.dropIn;
+    if (!m || !d || !d.active) return;
+    if (!d.startedAt) {
+      d.startedAt = now;
+      for (let i = 0; i < d.queue.length; i++) d.queue[i].at += now;
+    }
+    while (d.queue.length && d.queue[0].at <= now) {
+      const e = d.queue.shift();
+      spawnBody(e.key, e.x, e.y, e.z, e.vx, e.vy, e.vz);
+    }
+    if (d.queue.length) { d.quietMs = 0; return; }
+    if (maxBodySpeed(m) < DROP_QUIET_SPEED) d.quietMs += dt * 1000;
+    else d.quietMs = 0;
+    if (d.quietMs >= DROP_QUIET_MS) finishDropIn(m);
+    else if (now - d.startedAt > DROP_MAX_MS) finishDropIn(m, { quiet: false });
+  }
+
+  function finishDropIn(m, options = {}) {
+    const d = m && m.dropIn;
+    if (!m || !d || !d.active) return;
+    const quiet = options.quiet !== false;
+    d.active = false;
+    m.dropIn = null;
+    // 只有真正落稳才冻结整池；超时只是先放开操作，没落完的继续按物理落，绝不停在半空。
+    if (quiet) freezePile();
+    else m.sparkPendingUntil = performance.now() + 2600;
+    m.idleSim = 0;
+    setDropBusy(m, false);
+    if (reducedMotion) return;
+    const page = m.scene.closest('.claw-page');
+    if (page) {
+      page.classList.remove('is-revealing');
+      void page.offsetWidth;
+      page.classList.add('is-revealing');
+      machineLater(1350, () => {
+        if (machine === m) page.classList.remove('is-revealing');
+      });
+    }
+    if (quiet) spawnSparkBurst(m.W * 0.5, m.H * 0.58, 14);
+  }
+
+  function impactColorFor(meta) {
+    const hex = String((meta && meta.accent) || '').replace('#', '');
+    if (/^[0-9a-f]{6}$/i.test(hex)) {
+      const r = parseInt(hex.slice(0, 2), 16);
+      const g = parseInt(hex.slice(2, 4), 16);
+      const b = parseInt(hex.slice(4, 6), 16);
+      if (r * 0.299 + g * 0.587 + b * 0.114 > 120) return meta.accent;
+    }
+    return '#ffe45c';
+  }
+
+  function spawnImpactFx(body, delta) {
+    const m = machine;
+    if (!m || reducedMotion || m.dead) return;
+    if (m.field.childElementCount > 110) return;
+    const s = depthScale(body.z, m);
+    const top = Math.min(m.H - 8, Math.max(10, depthFloorScreen(body.z, m) - body.y * s + m.r * s * 0.62));
+    const power = clampValue((delta - 260) / 1100, 0, 1);
+    const node = document.createElement('span');
+    node.className = 'impact-fx' + (power > 0.72 ? ' is-strong' : '');
+    node.style.left = body.x.toFixed(1) + 'px';
+    node.style.top = top.toFixed(1) + 'px';
+    node.style.setProperty('--fx-color', impactColorFor(CAPSULES[body.key] || {}));
+    node.style.setProperty('--fx-w', ((48 + power * 28) * (0.82 + 0.18 * s)).toFixed(1) + 'px');
+    m.field.appendChild(node);
+    machineLater(760, () => node.remove());
+  }
+
+  function updateImpactFx(now) {
+    const m = machine;
+    if (!m || reducedMotion) return;
+    const list = m.bodies;
+    for (let i = 0; i < list.length; i++) {
+      const b = list[i];
+      const prev = b.fxPrevVy;
+      b.fxPrevVy = b.vy;
+      if (prev == null || b.asleep) continue;
+      const delta = b.vy - prev;
+      if (prev > -360 || delta < 320) continue;
+      if (now - b.fxAt < 260 || now - (m.lastFxAt || 0) < 55) continue;
+      b.fxAt = now;
+      m.lastFxAt = now;
+      spawnImpactFx(b, delta);
+    }
+  }
+
+  function spawnSparkBurst(cx, cy, count) {
+    const m = machine;
+    if (!m || reducedMotion || m.dead) return;
+    const wrap = document.createElement('span');
+    wrap.className = 'spark-burst';
+    wrap.style.left = cx.toFixed(1) + 'px';
+    wrap.style.top = cy.toFixed(1) + 'px';
+    const colors = ['#ffe45c', '#7df3ff', '#ff8ac4', '#fff8e6', '#b8ff6a', '#ffb347'];
+    let html = '';
+    for (let i = 0; i < count; i++) {
+      const ang = (i / count) * Math.PI * 2 + (Math.random() - 0.5) * 0.5;
+      const dist = 44 + Math.random() * 92;
+      const dx = Math.cos(ang) * dist;
+      const dy = Math.sin(ang) * dist * 0.72 - 14;
+      const size = 7 + Math.random() * 9;
+      html += '<i style="--dx:' + dx.toFixed(1) + 'px;--dy:' + dy.toFixed(1) + 'px;--sz:' +
+        size.toFixed(1) + 'px;--c:' + colors[i % colors.length] + ';--d:' +
+        (Math.random() * 0.09).toFixed(2) + 's;--rot:' + Math.round(90 + Math.random() * 140) + 'deg"></i>';
+    }
+    wrap.innerHTML = html;
+    m.field.appendChild(wrap);
+    machineLater(1100, () => wrap.remove());
   }
 
   function updateCastKicker() {
@@ -1123,7 +1302,7 @@
     m.timers.push(id);
   }
 
-  function initMachine() {
+  function initMachine(options = {}) {
     cleanupMachine();
     if (activeRoute.name !== 'claw') return;
     const scene = $('#clawScene', appEl);
@@ -1158,6 +1337,9 @@
       dead: false,
       idleSince: performance.now(),
       idleSim: 0,
+      dropIn: null,
+      sparkPendingUntil: 0,
+      lastFxAt: 0,
       lastTs: 0,
       raf: 0,
       drop: null,
@@ -1168,7 +1350,7 @@
     m.clawX = clampValue(m.clawX, m.minX, m.maxX);
     m.dragX = m.clawX;
     machine = m;
-    initPile(buildPileKeys(currentCast()), { instant: true });
+    initPile(buildPileKeys(currentCast()), { instant: !!options.instant });
     updateCastKicker();
     bindMachine(m);
     renderMachine();
@@ -1533,6 +1715,7 @@
     const elapsed = (ts - m.lastTs) / 1000;
     m.lastTs = ts;
     const dt = clampValue(Number.isFinite(elapsed) ? elapsed : 0.016, 0, 0.1);
+    if (!m.paused) updateDropIn(performance.now(), dt);
     if (!m.paused && !m.busy && !rollModal && !settingsModal) {
       let dir = 0;
       if (m.keys.has(-1) || m.hold === -1) dir -= 1;
@@ -1545,9 +1728,17 @@
       }
     }
     if (!m.paused) stepPhysics(dt);
+    if (!m.paused) updateImpactFx(performance.now());
+    if (!m.paused && m.sparkPendingUntil) {
+      const now = performance.now();
+      if (maxBodySpeed(m) < DROP_QUIET_SPEED * 1.15 || now >= m.sparkPendingUntil) {
+        m.sparkPendingUntil = 0;
+        spawnSparkBurst(m.W * 0.5, m.H * 0.58, 14);
+      }
+    }
     if (!m.paused && !m.busy) {
       m.idleSim += dt * 1000;
-      if (m.idleSim > PILE_FREEZE_MS) freezePile();
+      if (m.idleSim > PILE_FREEZE_MS && maxBodySpeed(m) < DROP_QUIET_SPEED) freezePile();
     }
     renderMachine();
     m.raf = requestAnimationFrame(machineTick);
@@ -2128,7 +2319,7 @@
       window.clearTimeout(resizeTimer);
       resizeTimer = window.setTimeout(() => {
         if (!machine || rollModal || settingsModal || activeRoute.name !== 'claw' || machine.busy) return;
-        initMachine();
+        initMachine({ instant: true });
       }, 180);
     });
 
