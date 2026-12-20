@@ -709,25 +709,6 @@ body.brawl-theme {
   color: var(--ink);
   box-shadow: 0 2px 0 var(--ink);
 }
-.score-tile {
-  border: 4px solid var(--ink);
-  border-radius: 18px;
-  box-shadow: 0 7px 0 var(--ink), inset 0 2px 0 rgba(255, 255, 255, 0.38);
-}
-.score-tile--gold { background: linear-gradient(135deg, #fff08a 0%, #ffd21f 52%, #ffb400 100%); }
-.score-tile--cyan { background: linear-gradient(135deg, #a2f2ff 0%, #45dcff 52%, #13b5ff 100%); }
-.score-tile--pink { background: linear-gradient(135deg, #ffb6dc 0%, #ff6bb3 52%, #ff3d92 100%); }
-.score-tile--mint { background: linear-gradient(135deg, #c6ffc0 0%, #7af29a 52%, #36dd7a 100%); }
-.score-icon {
-  border: 3px solid var(--ink);
-  border-radius: 13px;
-  background: var(--ink);
-  color: var(--yellow);
-  box-shadow: 0 3px 0 rgba(9, 18, 48, 0.3);
-}
-.score-text small { color: rgba(9, 18, 48, 0.72); opacity: 1; font-weight: 900; }
-.score-text strong { color: var(--ink); }
-.score-deco { color: var(--ink); opacity: 0.16; }
 .list-head { margin: 4px 4px 14px; }
 .list-head h2 {
   color: var(--cream);
@@ -1104,7 +1085,6 @@ body.brawl-theme {
   .neon-sign-main { font-size: clamp(44px, 11vw, 74px); -webkit-text-stroke-width: 2px; }
   .capsule-name { font-size: 10px; padding: 2px 6px; border-width: 2px; }
   .page-head-copy h1 { font-size: clamp(40px, 8.4vw, 58px); }
-  .score-strip { margin-bottom: 18px; }
   .roll-name { font-size: clamp(48px, 9.4vw, 74px); }
   .roll-name--long { font-size: clamp(28px, 5.4vw, 38px); }
   .brawl-footer .footer-inner { justify-content: center; text-align: center; }

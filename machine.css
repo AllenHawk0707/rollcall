@@ -99,11 +99,6 @@
   transition: filter 0.16s ease;
 }
 .pile-capsule .gacha-svg { display: block; width: 100%; height: auto; overflow: visible; }
-.gacha-svg .gacha-turn {
-  transform-box: view-box;
-  transform-origin: 110px 112px;
-  transform: rotate(var(--ball-angle, 0deg));
-}
 .pile-capsule.is-target {
   z-index: 900 !important;
   filter: brightness(1.06) drop-shadow(0 0 14px #fff6a8) drop-shadow(0 0 30px rgba(255, 210, 31, 0.92)) drop-shadow(0 9px 7px rgba(3, 10, 36, 0.52));

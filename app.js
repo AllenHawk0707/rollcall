@@ -148,7 +148,7 @@
       <circle cx="110" cy="27" r="6" fill="none" stroke="${ink}" stroke-width="5"/>
       <circle cx="110" cy="112" r="82" fill="${top}" stroke="${ink}" stroke-width="9"/>
       <g clip-path="url(#${clipId})">
-        <g class="gacha-turn">
+        <g class="gacha-face">
           <rect x="24" y="112" width="172" height="96" fill="${bottom}"/>
           ${gachaPattern(meta.pattern, accent)}
           <rect x="29" y="99" width="162" height="26" rx="13" fill="${accent}" stroke="${ink}" stroke-width="8"/>
@@ -763,10 +763,6 @@
   }
 
   function pointsViewHtml() {
-    const called = calledTodaySet().size;
-    const total = totalPoints();
-    const avg = (total / STUDENT_COUNT).toFixed(1);
-    const records = totalRecords();
     return `<section class="board-page brawl-page" aria-label="星光榜">
       <div class="board-tools board-tools--top">
         <label class="search-box" for="studentSearch">
@@ -777,29 +773,6 @@
         <div class="sort-switch" role="group" aria-label="排序方式">
           <button type="button" class="sort-btn" data-action="sort" data-sort="roster" aria-pressed="${pointsUi.sort === 'roster'}">按名单</button>
           <button type="button" class="sort-btn" data-action="sort" data-sort="points" aria-pressed="${pointsUi.sort === 'points'}">按星光</button>
-        </div>
-      </div>
-
-      <div class="score-strip">
-        <div class="score-tile score-tile--gold">
-          <span class="score-icon">${icon('star')}</span>
-          <div class="score-text"><small>班级总星</small><strong data-stat="total-points">${total}</strong></div>
-          <span class="score-deco" aria-hidden="true">★</span>
-        </div>
-        <div class="score-tile score-tile--cyan">
-          <span class="score-icon">${icon('claw')}</span>
-          <div class="score-text"><small>今日开抓</small><strong><span data-stat="today-called">${called}</span><span class="score-of"> / 36</span></strong></div>
-          <span class="score-deco" aria-hidden="true">✦</span>
-        </div>
-        <div class="score-tile score-tile--pink">
-          <span class="score-icon">${icon('trophy')}</span>
-          <div class="score-text"><small>人均星星</small><strong data-stat="avg-points">${avg}</strong></div>
-          <span class="score-deco" aria-hidden="true">★</span>
-        </div>
-        <div class="score-tile score-tile--mint">
-          <span class="score-icon">${icon('book')}</span>
-          <div class="score-text"><small>开抓记录</small><strong data-stat="records">${records}</strong></div>
-          <span class="score-deco" aria-hidden="true">✦</span>
         </div>
       </div>
 
@@ -937,12 +910,8 @@
     if (!state) return;
     const called = calledTodaySet().size;
     const total = totalPoints();
-    const avg = (total / STUDENT_COUNT).toFixed(1);
-    const records = totalRecords();
     $$('[data-stat="today-called"]').forEach((el) => { el.textContent = String(called); });
     $$('[data-stat="total-points"]').forEach((el) => { el.textContent = String(total); });
-    $$('[data-stat="avg-points"]').forEach((el) => { el.textContent = avg; });
-    $$('[data-stat="records"]').forEach((el) => { el.textContent = String(records); });
   }
 
   // ============================================================
@@ -1020,7 +989,7 @@
     return (depthFloorScreen(z, m) + m.r * 2.2) / depthScale(z, m);
   }
 
-  function spawnBody(key, x, y, z, vx, vy, vz, angle, va) {
+  function spawnBody(key, x, y, z, vx, vy, vz) {
     const m = machine;
     if (!m) return null;
     const meta = CAPSULES[key];
@@ -1038,8 +1007,6 @@
       vx: vx == null ? 0 : vx,
       vy: vy == null ? 0 : vy,
       vz: vz == null ? 0 : vz,
-      angle: angle == null ? (Math.random() - 0.5) * 18 : angle,
-      va: va == null ? (Math.random() - 0.5) * 50 : va,
       asleep: false,
       sleepHits: 0,
       shownDim: -1
@@ -1073,7 +1040,6 @@
       b.vx = 0;
       b.vy = 0;
       b.vz = 0;
-      b.va = 0;
       changed = true;
     }
     if (changed) renderMachine();
@@ -1101,9 +1067,7 @@
         key, x, y, z,
         (Math.random() - 0.5) * 80,
         0,
-        (Math.random() - 0.5) * 46,
-        (Math.random() - 0.5) * 24,
-        (Math.random() - 0.5) * 34
+        (Math.random() - 0.5) * 46
       );
     });
     if (options.instant) {
@@ -1337,7 +1301,6 @@
         b.vx += (dx / dist) * force * 0.72;
         b.vz += (dz / dist) * force * 0.5;
         b.vy += (1 - dist / radius) * 34 + (dy > 0 ? dy / dist : 0) * force * 0.22;
-        b.va += (dx >= 0 ? 1 : -1) * force * 0.34;
       });
       m.holding = t.key;
       renderHolding(t.key);
@@ -1391,7 +1354,6 @@
     const xMin = m.bounds.left + r;
     const xMax = m.bounds.right - r;
     const zMax = m.D;
-    const radToDeg = 180 / Math.PI;
     for (let s = 0; s < steps; s++) {
       for (let i = 0; i < count; i++) {
         const b = bodies[i];
@@ -1400,13 +1362,11 @@
         b.x += b.vx * h;
         b.y += b.vy * h;
         b.z += b.vz * h;
-        b.angle += b.va * h;
         b.vx *= 0.9995;
         b.vz *= 0.9985;
         b.vy = clampValue(b.vy, -2600, 2500);
         b.vx = clampValue(b.vx, -1700, 1700);
         b.vz = clampValue(b.vz, -900, 900);
-        b.va = clampValue(b.va, -520, 520);
       }
 
       for (let iter = 0; iter < PILE_SOLVER_ITERS; iter++) {
@@ -1452,7 +1412,7 @@
               b.vx += jimp * nx;
               b.vy += jimp * ny;
               b.vz += jimp * nz;
-              // 切向摩擦：既让球面互相带动，也给屏幕内的滚动一点角速度。
+              // 切向摩擦：只做推挤减速，不带自转。
               const tx = rvx - vn * nx;
               const ty = rvy - vn * ny;
               const tz = rvz - vn * nz;
@@ -1468,9 +1428,6 @@
                 b.vx -= f * ux;
                 b.vy -= f * uy;
                 b.vz -= f * uz;
-                const spin = f * radToDeg * 0.16;
-                a.va += (ux >= 0 ? 1 : -1) * spin;
-                b.va -= (ux >= 0 ? 1 : -1) * spin;
               }
             }
           }
@@ -1484,11 +1441,9 @@
         if (b.x < xMin) {
           b.x = xMin;
           if (b.vx < 0) b.vx = -b.vx * 0.3;
-          b.va *= 0.9;
         } else if (b.x > xMax) {
           b.x = xMax;
           if (b.vx > 0) b.vx = -b.vx * 0.3;
-          b.va *= 0.9;
         }
         if (b.z < 0) {
           b.z = 0;
@@ -1507,40 +1462,31 @@
           } else {
             b.vy = 0;
           }
-          // 地板滚动阻力 + 让转动跟随水平速度，看起来像球在滚而不是贴纸在转。
+          // 地板摩擦：落下的扭蛋慢慢停稳，不自转也不翻滚。
           b.vx *= 0.992;
           b.vz *= 0.985;
-          const targetSpin = (b.vx / r) * radToDeg;
-          b.va += (targetSpin - b.va) * Math.min(1, h * 24);
           if (Math.abs(b.vx) < 3.5) b.vx = 0;
           if (Math.abs(b.vz) < 3.5) b.vz = 0;
-        }
-        if (b.y <= r + 1.2) {
-          const targetSpin = (b.vx / r) * radToDeg;
-          b.va += (targetSpin - b.va) * Math.min(1, h * 16);
         }
         if (Math.abs(b.vx) < 18) b.vx *= 0.94;
         if (Math.abs(b.vy) < 28) b.vy *= 0.94;
         if (Math.abs(b.vz) < 14) b.vz *= 0.93;
-        if (Math.abs(b.va) < 22) b.va *= 0.93;
         b.vx = clampValue(b.vx, -1700, 1700);
         b.vy = clampValue(b.vy, -2600, 2500);
         b.vz = clampValue(b.vz, -900, 900);
-        b.va = clampValue(b.va, -520, 520);
       }
 
 
       for (let i = 0; i < count; i++) {
         const b = bodies[i];
         if (b.asleep) continue;
-        if (Math.hypot(b.vx, b.vy, b.vz) < 14 && Math.abs(b.va) < 20) {
+        if (Math.hypot(b.vx, b.vy, b.vz) < 14) {
           b.sleepHits += 1;
           if (b.sleepHits >= 34) {
             b.asleep = true;
             b.vx = 0;
             b.vy = 0;
             b.vz = 0;
-            b.va = 0;
           }
         } else {
           b.sleepHits = 0;
@@ -1560,7 +1506,6 @@
       b.node.style.transform =
         'translate3d(' + (b.x - half).toFixed(1) + 'px,' + (sy - half).toFixed(1) + 'px,0) ' +
         'scale(' + s.toFixed(3) + ')';
-      b.node.style.setProperty('--ball-angle', b.angle.toFixed(2) + 'deg');
       b.node.style.zIndex = String(100 + Math.round(clampValue(b.z / m.D, 0, 1) * 780));
       const dim = Number((0.76 + 0.24 * clampValue(b.z / m.D, 0, 1)).toFixed(2));
       if (b.shownDim !== dim) {
