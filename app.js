@@ -280,16 +280,16 @@
     const classRaw = typeof parsed.className === 'string' ? parsed.className.trim().slice(0, 16) : '';
     const className = !classRaw || LEGACY_DEFAULT_CLASS_NAMES.includes(classRaw) ? DATA.defaultClassName : classRaw;
     const last = savedById.has(String(parsed.lastStudentId)) ? String(parsed.lastStudentId) : '1';
-    // 装扮记录：只保留认得的扭蛋、套装和主人
+    // 装扮记录：按同学保存套装；兼容旧版按扭蛋 key 保存的数据
     const skins = {};
     if (parsed.skins && typeof parsed.skins === 'object') {
       Object.keys(parsed.skins).forEach((key) => {
         const item = parsed.skins[key];
-        if (!Object.prototype.hasOwnProperty.call(CAPSULES, key) || !item || typeof item !== 'object') return;
+        if (!item || typeof item !== 'object') return;
         const setId = String(item.setId || '');
         const ownerId = String(item.ownerId || '');
         if (!SKIN_SETS[setId] || !savedById.has(ownerId)) return;
-        skins[key] = { setId, ownerId, at: Number(item.at) || 0 };
+        if (!skins[ownerId]) skins[ownerId] = { setId, ownerId, at: Number(item.at) || 0 };
       });
     }
     return {
@@ -862,8 +862,8 @@
     const owned = ownedSkins(student.id);
     const skinsHtml = owned.length
       ? `<div class="player-skins">
-          <span class="player-skins-label">已装扮 ${owned.length} 颗</span>
-          <div class="player-skins-list">${owned.map((key) => `<span class="player-skin" title="${esc(capsuleLabel(key))}">${capsuleMarkup(key, 'profile-' + key)}</span>`).join('')}</div>
+          <span class="player-skins-label">已换 ${owned.length} 套装扮</span>
+          <div class="player-skins-list"><span class="player-skin" title="${esc(set.name)}">${capsuleMarkup('cola', 'profile-' + student.id, set.id)}</span></div>
         </div>`
       : `<div class="player-skins player-skins--empty">
           <span class="player-skins-label">${student.points >= set.price ? '星星够换装扮了' : '攒够 ' + set.price + ' 颗星可以换装扮'}</span>
@@ -917,12 +917,12 @@
 
   // ---------- 皮肤：装扮查询与兑换 ----------
   function skinOf(key) {
-    return (key && state.skins && state.skins[key]) || null;
+    return null;
   }
 
   function ownedSkins(studentId) {
     const id = String(studentId);
-    return Object.keys(state.skins || {}).filter((key) => state.skins[key].ownerId === id);
+    return state.skins && state.skins[id] ? [id] : [];
   }
 
   function capsuleLabel(key) {
@@ -933,16 +933,8 @@
     return '扭蛋';
   }
 
-  function firstFreeKey() {
-    return Object.keys(CAPSULES).find((key) => !skinOf(key)) || null;
-  }
-
   function shopStudent() {
     return getStudent(shopUi.studentId) || sortedByPoints()[0] || null;
-  }
-
-  function shopKey() {
-    return shopUi.key && CAPSULES[shopUi.key] && !skinOf(shopUi.key) ? shopUi.key : firstFreeKey();
   }
 
   function correctCount(student) {
@@ -952,24 +944,25 @@
   function redeemSkin() {
     const set = SKIN_SETS.xmas;
     const student = shopStudent();
-    const key = shopKey();
-    if (!student || !key) return;
+    if (!student) return;
+    if (state.skins[student.id]) {
+      showToast(student.name + ' 已经有一套装扮了', { tone: 'warn', icon: 'gift' });
+      return;
+    }
     if (student.points < set.price) {
       showToast('还差 ' + (set.price - student.points) + ' 颗星', { tone: 'warn', icon: 'star' });
       return;
     }
     student.points -= set.price;
     const event = makeEvent('skin', -set.price, '');
-    event.capsuleKey = key;
     student.history.push(event);
-    state.skins[key] = { setId: set.id, ownerId: student.id, at: Date.now() };
-    shopUi.key = null;
+    state.skins[student.id] = { setId: set.id, ownerId: student.id, at: Date.now() };
     lastJudgedRoll = null;
     lastJudgeAt = 0;
     saveState();
     renderApp({ keepScroll: true });
     confetti.fire({ count: 70 });
-    showToast(student.name + ' 给' + capsuleLabel(key) + '换上了' + set.name, { tone: 'success', icon: 'gift' });
+    showToast(student.name + ' 换上了' + set.name, { tone: 'success', icon: 'gift' });
   }
 
   function notFoundHtml() {
@@ -983,9 +976,7 @@
   function shopViewHtml() {
     const set = SKIN_SETS.xmas;
     const student = shopStudent();
-    const key = shopKey();
-    const free = Object.keys(CAPSULES).filter((k) => !skinOf(k)).length;
-    const used = Object.keys(CAPSULES).length - free;
+    const hasSkin = !!(student && state.skins[student.id]);
     const order = state.students.slice().sort((a, b) =>
       (b.points >= set.price ? 1 : 0) - (a.points >= set.price ? 1 : 0) || b.points - a.points || a.no - b.no);
     const eligible = order.filter((s) => s.points >= set.price).length;
@@ -1000,31 +991,15 @@
       </button>`;
     }).join('');
 
-    const batchesHtml = BATCHES.map((batch, i) => {
-      const items = batch.keys.filter((k) => CAPSULES[k]).map((k) => {
-        const owner = skinOf(k);
-        const on = k === key;
-        const ownerName = owner ? (getStudent(owner.ownerId) || {}).name || '' : '';
-        return `<button type="button" class="shop-capsule${on ? ' is-selected' : ''}${owner ? ' is-taken' : ''}" data-action="shop-pick-capsule" data-key="${k}" aria-pressed="${on}" aria-label="${esc(capsuleLabel(k))}${owner ? '，已被 ' + esc(ownerName) + ' 装扮' : ''}" ${owner ? 'disabled' : ''}>
-          ${capsuleMarkup(k, 'shop-' + k, owner ? owner.setId : '')}
-          ${owner ? `<span class="shop-capsule-owner" aria-hidden="true">${esc(initialOf(ownerName))}</span>` : `<span class="shop-capsule-no" aria-hidden="true">${batch.keys.indexOf(k) + 1}</span>`}
-        </button>`;
-      }).join('');
-      return `<div class="shop-batch">
-        <h4><span>第 ${i + 1} 批</span>${esc(batch.name)}</h4>
-        <div class="shop-capsules">${items}</div>
-      </div>`;
-    }).join('');
-
     const balance = student ? student.points : 0;
     const short = Math.max(0, set.price - balance);
-    const canPay = !!student && !!key && short === 0;
+    const canPay = !!student && !hasSkin && short === 0;
     let summaryLine = '';
     let balanceLine = '';
     if (!student) summaryLine = '还没有同学可以兑换';
-    else if (!key) summaryLine = '所有扭蛋都已经被装扮过了';
+    else if (hasSkin) summaryLine = `<b>${esc(student.name)}</b> 已经换过${esc(set.name)}`;
     else {
-      summaryLine = `<b>${esc(student.name)}</b> 用 <b>${set.price}</b> 颗星，给「${esc(capsuleLabel(key))}」换上${esc(set.name)}`;
+      summaryLine = `<b>${esc(student.name)}</b> 用 <b>${set.price}</b> 颗星换上${esc(set.name)}`;
       balanceLine = short > 0 ? `还差 ${short} 颗星` : `现有 ${balance} 颗星，换完还剩 ${balance - set.price} 颗`;
     }
 
@@ -1034,7 +1009,7 @@
           <p class="eyebrow">积分兑换</p>
           <h1>皮肤库</h1>
         </div>
-        <p class="page-note">攒够星星就能换一套装扮，挑一颗扭蛋穿上它。<br>装扮只是好看，不影响点名。</p>
+        <p class="page-note">攒够星星就能给同学换一套装扮。<br>装扮只是好看，不影响点名。</p>
       </header>
 
       <div class="shop-grid">
@@ -1047,8 +1022,8 @@
           <div class="skin-body">
             <h2>${esc(set.name)}</h2>
             <ul class="skin-parts">${set.parts.map((p) => `<li>${esc(p)}</li>`).join('')}</ul>
-            <p class="skin-price">${icon('star')}<strong>${set.price}</strong><span>颗星 / 每颗扭蛋</span></p>
-            <p class="skin-note">已装扮 ${used} 颗，还有 ${free} 颗可以装扮。</p>
+            <p class="skin-price">${icon('star')}<strong>${set.price}</strong><span>颗星 / 每位同学</span></p>
+            <p class="skin-note">每位同学最多换一套装扮。</p>
           </div>
         </aside>
 
@@ -1058,13 +1033,13 @@
             <div class="shop-students">${studentsHtml}</div>
           </section>
           <section class="shop-step">
-            <h3><span class="step-no">2</span>装扮哪颗扭蛋<small>点一下要装扮的扭蛋</small></h3>
-            ${batchesHtml}
+            <h3><span class="step-no">2</span>确认装扮对象<small>装扮属于选中的同学，不对应具体花色</small></h3>
+            <div class="shop-owner-note">${student ? esc(student.name) + ' 会拥有这套圣诞装扮' : '先在上面选择一位同学'}</div>
           </section>
           <section class="shop-step shop-step--pay">
             <h3><span class="step-no">3</span>确认兑换</h3>
             <div class="shop-summary">
-              <span class="shop-summary-capsule">${key ? capsuleMarkup(key, 'shop-summary', set.id) : icon('gift')}</span>
+              <span class="shop-summary-capsule">${capsuleMarkup('cola', 'shop-summary', set.id)}</span>
               <div class="shop-summary-copy">
                 <p class="shop-summary-line">${summaryLine}</p>
                 <p class="shop-summary-balance">${balanceLine}</p>
@@ -2343,11 +2318,6 @@
         shopUi.studentId = el ? el.dataset.student : null;
         renderApp({ keepScroll: true });
         focusElement($(`[data-action="shop-pick-student"][data-student="${shopUi.studentId}"]`));
-        break;
-      case 'shop-pick-capsule':
-        shopUi.key = el ? el.dataset.key : null;
-        renderApp({ keepScroll: true });
-        focusElement($(`[data-action="shop-pick-capsule"][data-key="${shopUi.key}"]`));
         break;
       case 'redeem-skin':
         redeemSkin();
