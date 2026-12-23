@@ -11,7 +11,7 @@
   // 玩家卡主题色循环：6 种配色，按行错开，避免整列同色
   const THEMES = ['volt', 'inferno', 'lime', 'aqua', 'violet', 'gold'];
 
-  // 扭蛋品质只用于控制光晕强度与内部档位，不在界面上显示文字
+  // 扭蛋品质只是数据标记，界面上不显示
   const TIERS = {
     common: { color: '#58d84a' },
     rare: { color: '#2f8bff' },
@@ -95,6 +95,27 @@
     return d;
   }
 
+  /** 三批扭蛋（机台里每次只放一批；皮肤库里按批展示） */
+  const BATCHES = [
+    { name: '汽水果味', keys: ['cola', 'soda', 'peach', 'mint', 'lemon', 'grape', 'orange', 'berry', 'melon', 'cherry', 'lime', 'coco', 'mango', 'lychee', 'pop', 'star'] },
+    { name: '午夜特调', keys: ['cocoa', 'vanilla', 'caramel', 'coffee', 'coconut', 'yogurt', 'pear', 'grapefruit', 'guava', 'blackcurrant', 'kiwi', 'watermelon', 'pomelo', 'passionfruit', 'midnight'] },
+    { name: '星辉限定', keys: ['ruby', 'topaz', 'emerald', 'sapphire', 'amethyst', 'pearl', 'coral', 'onyx', 'aurora', 'nebula', 'comet', 'eclipse', 'prism', 'starr', 'galaxy'] }
+  ];
+
+  /**
+   * 皮肤套装：用星星兑换后，可以装扮任意一颗没被装扮过的扭蛋。
+   * 装扮只改变这颗扭蛋的外表，不影响点名规则。
+   */
+  const SKIN_SETS = {
+    xmas: {
+      id: 'xmas',
+      name: '圣诞套装',
+      price: 5,
+      parts: ['圣诞帽', '冬青果', '黑皮带与金扣', '红绿雪花涂装'],
+      color: '#d6322b'
+    }
+  };
+
   /** 只包含基础信息的名单（不含积分/记录） */
   function buildRoster() {
     return ROSTER_NAMES.map(function (name, i) {
@@ -139,6 +160,8 @@
     legacyStoreKeys: ['sunny-valley-farm-v2'],
     themes: THEMES,
     tiers: TIERS,
+    batches: BATCHES,
+    skinSets: SKIN_SETS,
     capsuleKeys: CAPSULE_DEFS.map(function (row) { return row[0]; }),
     capsuleMeta: buildCapsuleMeta(),
     buildRoster: buildRoster,

@@ -33,21 +33,14 @@
   const LEGACY_DEFAULT_CLASS_NAMES = ['彩虹班'];
 
   /** 三批匿名扭蛋：机台里没有名字，只靠壳色、花纹和徽标区分。 */
-  const CLAW_CASTS = [
-    {
-      keys: ['cola', 'soda', 'peach', 'mint', 'lemon', 'grape', 'orange', 'berry', 'melon', 'cherry', 'lime', 'coco', 'mango', 'lychee', 'pop', 'star']
-    },
-    {
-      keys: ['cocoa', 'vanilla', 'caramel', 'coffee', 'coconut', 'yogurt', 'pear', 'grapefruit', 'guava', 'blackcurrant', 'kiwi', 'watermelon', 'pomelo', 'passionfruit', 'midnight']
-    },
-    {
-      keys: ['ruby', 'topaz', 'emerald', 'sapphire', 'amethyst', 'pearl', 'coral', 'onyx', 'aurora', 'nebula', 'comet', 'eclipse', 'prism', 'starr', 'galaxy']
-    }
-  ];
+  const BATCHES = Array.isArray(DATA.batches) ? DATA.batches : [];
+  const SKIN_SETS = DATA.skinSets || {};
+  const CLAW_CASTS = BATCHES.map((batch) => ({ name: batch.name, keys: batch.keys.slice() }));
   const PILE_SIZE = 40;
 
   let state = null;
   let pointsUi = { query: '', sort: 'roster' };
+  let shopUi = { studentId: null, key: null };
   let activeRoute = { name: 'claw', id: null };
   let rollModal = null;      // { studentId, eventIds, trigger, source, capsuleKey, phase }
   let settingsModal = null;  // { trigger, confirm, section }
@@ -119,17 +112,52 @@
     return `<path d="M-30 74 L126 -82 M-30 122 L174 -82 M-30 170 L222 -82 M-30 218 L270 -82" stroke="${accent}" stroke-opacity="0.28" stroke-width="22" fill="none"/>`;
   }
 
-  /** 扭蛋本体：圆滚滚的双色扭蛋壳 + 中缝带 + 徽标，没有任何角色立绘。 */
-  function gachaSvg(capsule, uid) {
+  /** 扭蛋本体：圆滚滚的双色扭蛋壳 + 中缝带 + 徽标；穿上套装后换成套装涂装与配饰。 */
+  function gachaSvg(capsule, uid, skinId) {
     const meta = capsule || {};
-    const top = meta.top || '#ffd21f';
-    const bottom = meta.bottom || '#ff9d00';
+    const xmas = skinId === 'xmas';
+    const top = xmas ? '#d6322b' : (meta.top || '#ffd21f');
+    const bottom = xmas ? '#1f6b4a' : (meta.bottom || '#ff9d00');
     const accent = meta.accent || GACHA_CREAM;
     const emblem = GACHA_EMBLEMS.includes(meta.emblem) ? meta.emblem : 'star';
     const clipId = 'gacha-' + String(uid || meta.key || 'x').replace(/[^a-zA-Z0-9_-]/g, '') + '-clip';
     const shadeId = clipId + '-shade';
     const rimId = clipId + '-rim';
     const ink = GACHA_INK;
+    const loop = xmas
+      ? ''
+      : `<circle cx="110" cy="27" r="19" fill="${accent}" stroke="${ink}" stroke-width="8"/><circle cx="110" cy="27" r="6" fill="none" stroke="${ink}" stroke-width="5"/>`;
+    const pattern = xmas
+      ? `<g fill="${GACHA_CREAM}"><circle cx="62" cy="88" r="4"/><circle cx="86" cy="80" r="3"/><circle cx="110" cy="89" r="4.5"/><circle cx="135" cy="80" r="3"/><circle cx="158" cy="89" r="4"/></g>` +
+        `<g fill="none" stroke="${GACHA_CREAM}" stroke-width="4" stroke-linecap="round"><path d="M53 150h18M58 141.3l9 17.4M58 158.7l9-17.4"/><path d="M149 150h18M154 141.3l9 17.4M154 158.7l9-17.4"/><path d="M101 168h18M106 159.3l9 17.4M106 176.7l9-17.4"/></g>` +
+        `<g fill="${GACHA_CREAM}"><circle cx="84" cy="160" r="3"/><circle cx="136" cy="160" r="3"/></g>`
+      : gachaPattern(meta.pattern, accent);
+    const band = xmas
+      ? `<rect x="29" y="99" width="162" height="26" rx="13" fill="#2a2f3d" stroke="${ink}" stroke-width="8"/>` +
+        `<rect x="84" y="92" width="52" height="40" rx="9" fill="#f2b134" stroke="${ink}" stroke-width="8"/>` +
+        `<rect x="98" y="104" width="24" height="16" rx="4" fill="#2a2f3d"/>` +
+        `<path d="M110 104v16" stroke="#f2b134" stroke-width="5" stroke-linecap="round"/>`
+      : `<rect x="29" y="99" width="162" height="26" rx="13" fill="${accent}" stroke="${ink}" stroke-width="8"/>`;
+    const badge = xmas
+      ? ''
+      : `<circle cx="110" cy="112" r="29" fill="${GACHA_CREAM}" stroke="${ink}" stroke-width="8"/><svg x="92" y="94" width="36" height="36" viewBox="0 0 24 24" style="color:${ink}"><use href="#i-${emblem}"/></svg>`;
+    const shine = xmas
+      ? `<path d="M40 96 C 48 84, 56 78, 66 76" fill="none" stroke="#fff" stroke-width="9" stroke-linecap="round" opacity="0.5"/>`
+      : `<path d="M30 92 C 52 56, 92 41, 128 41" fill="none" stroke="#fff" stroke-width="12" stroke-linecap="round" opacity="0.72"/>`;
+    const hat = xmas
+      ? `<g class="gacha-hat">` +
+        `<path d="M58 58C62 24 100 6 136 6C165 6 186 28 196 62L174 62Z" fill="#d6322b" stroke="${ink}" stroke-width="9" stroke-linejoin="round"/>` +
+        `<path d="M80 36C92 24 108 17 126 15" fill="none" stroke="#ff8f85" stroke-width="7" stroke-linecap="round"/>` +
+        `<rect x="48" y="42" width="124" height="30" rx="15" fill="${GACHA_CREAM}" stroke="${ink}" stroke-width="9"/>` +
+        `<circle cx="198" cy="66" r="15" fill="${GACHA_CREAM}" stroke="${ink}" stroke-width="9"/>` +
+        `<g transform="translate(76 58) scale(0.85)">` +
+        `<path d="M0 0C-14-16-34-12-40-2C-28 8-12 10 0 0Z" fill="#2d8a5e" stroke="${ink}" stroke-width="5" stroke-linejoin="round"/>` +
+        `<path d="M0 0C10-20 28-24 40-16C36-2 20 8 0 0Z" fill="#2d8a5e" stroke="${ink}" stroke-width="5" stroke-linejoin="round"/>` +
+        `<circle cx="-8" cy="5" r="8" fill="#d6322b" stroke="${ink}" stroke-width="4.5"/>` +
+        `<circle cx="9" cy="4" r="8" fill="#d6322b" stroke="${ink}" stroke-width="4.5"/>` +
+        `<circle cx="0" cy="-9" r="8" fill="#d6322b" stroke="${ink}" stroke-width="4.5"/>` +
+        `</g></g>`
+      : '';
     return `<svg class="gacha-svg" viewBox="0 0 220 220" aria-hidden="true" focusable="false">
       <defs>
         <clipPath id="${clipId}"><circle cx="110" cy="112" r="82"/></clipPath>
@@ -144,24 +172,23 @@
           <stop offset="1" stop-color="#8cecff" stop-opacity="0"/>
         </radialGradient>
       </defs>
-      <circle cx="110" cy="27" r="19" fill="${accent}" stroke="${ink}" stroke-width="8"/>
-      <circle cx="110" cy="27" r="6" fill="none" stroke="${ink}" stroke-width="5"/>
+      ${loop}
       <circle cx="110" cy="112" r="82" fill="${top}" stroke="${ink}" stroke-width="9"/>
       <g clip-path="url(#${clipId})">
         <g class="gacha-face">
           <rect x="24" y="112" width="172" height="96" fill="${bottom}"/>
-          ${gachaPattern(meta.pattern, accent)}
-          <rect x="29" y="99" width="162" height="26" rx="13" fill="${accent}" stroke="${ink}" stroke-width="8"/>
-          <circle cx="110" cy="112" r="29" fill="${GACHA_CREAM}" stroke="${ink}" stroke-width="8"/>
-          <svg x="92" y="94" width="36" height="36" viewBox="0 0 24 24" style="color:${ink}"><use href="#i-${emblem}"/></svg>
+          ${pattern}
+          ${band}
+          ${badge}
         </g>
-        <path d="M30 92 C 52 56, 92 41, 128 41" fill="none" stroke="#fff" stroke-width="12" stroke-linecap="round" opacity="0.72"/>
+        ${shine}
         <path d="M68 180 C 90 192, 132 192, 154 178" fill="none" stroke="#fff" stroke-width="8" stroke-linecap="round" opacity="0.22"/>
         <circle cx="150" cy="60" r="6" fill="#fff" opacity="0.55"/>
       </g>
       <circle cx="110" cy="112" r="81" fill="url(#${shadeId})" pointer-events="none"/>
       <circle cx="110" cy="112" r="81" fill="url(#${rimId})" pointer-events="none"/>
       <circle cx="110" cy="112" r="82" fill="none" stroke="${ink}" stroke-width="9"/>
+      ${hat}
     </svg>`;
   }
 
@@ -201,6 +228,7 @@
       version: 2,
       className: DATA.defaultClassName,
       lastStudentId: '1',
+      skins: {},
       students: DATA.buildSeedStudents()
     };
   }
@@ -221,8 +249,10 @@
             .filter((e) => e && Number.isFinite(Number(e.delta)) && Number.isFinite(Number(e.ts)))
             .map((e, idx) => {
               const rawType = String(e.type || '');
-              let type = ['roll', 'correct', 'wrong', 'award', 'task'].includes(rawType) ? rawType : 'award';
-              let delta = Math.max(0, Math.round(Number(e.delta) || 0));
+              let type = ['roll', 'correct', 'wrong', 'award', 'task', 'skin'].includes(rawType) ? rawType : 'award';
+              let delta = Math.round(Number(e.delta) || 0);
+              // 兑换皮肤是唯一会扣星的事件，保留负数；其余事件只会加星
+              delta = type === 'skin' ? -Math.max(0, delta) : Math.max(0, delta);
               // 旧存档迁移：以前“抽中即自动 +1”，改名成“回答正确”，已到手的星星不收回
               let legacy = e.legacy === true;
               if (type === 'roll' && delta >= 1) { type = 'correct'; delta = 1; legacy = true; }
@@ -250,10 +280,23 @@
     const classRaw = typeof parsed.className === 'string' ? parsed.className.trim().slice(0, 16) : '';
     const className = !classRaw || LEGACY_DEFAULT_CLASS_NAMES.includes(classRaw) ? DATA.defaultClassName : classRaw;
     const last = savedById.has(String(parsed.lastStudentId)) ? String(parsed.lastStudentId) : '1';
+    // 装扮记录：只保留认得的扭蛋、套装和主人
+    const skins = {};
+    if (parsed.skins && typeof parsed.skins === 'object') {
+      Object.keys(parsed.skins).forEach((key) => {
+        const item = parsed.skins[key];
+        if (!Object.prototype.hasOwnProperty.call(CAPSULES, key) || !item || typeof item !== 'object') return;
+        const setId = String(item.setId || '');
+        const ownerId = String(item.ownerId || '');
+        if (!SKIN_SETS[setId] || !savedById.has(ownerId)) return;
+        skins[key] = { setId, ownerId, at: Number(item.at) || 0 };
+      });
+    }
     return {
       version: 2,
       className,
       lastStudentId: last,
+      skins,
       students
     };
   }
@@ -554,7 +597,7 @@
     if (route.name === 'shop') return '皮肤库 · 星斗抓抓机';
     if (route.name === 'student') {
       const s = getStudent(route.id);
-      return s ? s.name + '的玩家卡 · 星斗抓抓机' : '没找到这位玩家 · 星斗抓抓机';
+      return s ? s.name + ' 的积分卡 · 星斗抓抓机' : '没找到这位同学 · 星斗抓抓机';
     }
     return '星斗抓抓机 · 课堂开抓';
   }
@@ -577,15 +620,14 @@
     return cast.keys.filter((key) => CAPSULES[key]);
   }
 
-  function capsuleMarkup(key, uid) {
+  function capsuleMarkup(key, uid, skinId) {
     const meta = CAPSULES[key] || DATA.capsuleMeta[Object.keys(CAPSULES)[0]] || {};
-    return `<span class="gacha-art tier-${esc(meta.tier || 'common')}" aria-hidden="true" style="--tier:${meta.tierColor || '#58d84a'};">
-      ${gachaSvg(meta, uid || key)}
-    </span>`;
+    const set = skinId === undefined ? skinOf(key) : (skinId ? { setId: skinId } : null);
+    return `<span class="gacha-art${set ? ' gacha-art--skinned' : ''}" aria-hidden="true">${gachaSvg(meta, uid || key, set ? set.setId : '')}</span>`;
   }
 
   function glassLightsHtml() {
-    const colors = ['#ffe45c', '#ff6b86', '#54e8ff', '#ffd21f', '#c39bff'];
+    const colors = ['#ffd76a', '#ff8f7d', '#8fd6cf', '#ffd76a', '#f5b3c4'];
     let bulbs = '';
     for (let i = 0; i < 15; i++) {
       const t = 0.07 + (i / 14) * 0.86;
@@ -594,16 +636,14 @@
       const c = colors[i % colors.length];
       const d = ((i * 0.37) % 2.4).toFixed(2);
       bulbs += `<g class="glass-bulb" style="--c:${c};--d:${d}s">` +
-        `<line x1="${x.toFixed(1)}" y1="${y.toFixed(1)}" x2="${x.toFixed(1)}" y2="${(y + 16).toFixed(1)}" stroke="#0b1233" stroke-width="4" stroke-linecap="round"/>` +
-        `<line x1="${x.toFixed(1)}" y1="${y.toFixed(1)}" x2="${x.toFixed(1)}" y2="${(y + 14).toFixed(1)}" stroke="${c}" stroke-width="1.7" stroke-linecap="round" opacity="0.9"/>` +
-        `<circle class="glass-bulb-glow" cx="${x.toFixed(1)}" cy="${(y + 26).toFixed(1)}" r="18" fill="${c}"/>` +
-        `<circle cx="${x.toFixed(1)}" cy="${(y + 26).toFixed(1)}" r="7.5" fill="${c}" stroke="#0b1233" stroke-width="3.6"/>` +
+        `<line x1="${x.toFixed(1)}" y1="${y.toFixed(1)}" x2="${x.toFixed(1)}" y2="${(y + 16).toFixed(1)}" stroke="#1b2540" stroke-width="4" stroke-linecap="round"/>` +
+        `<circle class="glass-bulb-glow" cx="${x.toFixed(1)}" cy="${(y + 26).toFixed(1)}" r="16" fill="${c}"/>` +
+        `<circle cx="${x.toFixed(1)}" cy="${(y + 26).toFixed(1)}" r="7.5" fill="${c}" stroke="#1b2540" stroke-width="3.6"/>` +
         `<circle cx="${(x - 2.1).toFixed(1)}" cy="${(y + 23.7).toFixed(1)}" r="2" fill="#fff8e6" opacity="0.9"/>` +
         '</g>';
     }
     return `<svg class="glass-lights" viewBox="0 0 1200 105" preserveAspectRatio="xMidYMin meet" aria-hidden="true" focusable="false">` +
-      `<path d="M26 8 Q600 96 1174 8" fill="none" stroke="#0b1233" stroke-width="6" stroke-linecap="round" opacity="0.85"/>` +
-      `<path d="M26 8 Q600 96 1174 8" fill="none" stroke="#3d2a12" stroke-width="2.4" stroke-linecap="round"/>` +
+      `<path d="M26 8 Q600 96 1174 8" fill="none" stroke="#1b2540" stroke-width="6" stroke-linecap="round"/>` +
       bulbs + '</svg>';
   }
 
@@ -619,31 +659,13 @@
       { cls: 'bg-star--4', icon: 'star' },
       { cls: 'bg-star--5', icon: 'sparkle' }
     ].map((s) => `<span class="bg-star ${s.cls}">${icon(s.icon)}</span>`).join('');
-    return `<section class="claw-page brawl-page" aria-label="星斗抓抓机">
+    return `<section class="claw-page" aria-label="星斗抓抓机">
       <div class="claw-cabinet">
-        <span class="cabinet-rivet cabinet-rivet--tl" aria-hidden="true"></span>
-        <span class="cabinet-rivet cabinet-rivet--tr" aria-hidden="true"></span>
         <div class="claw-scene" id="clawScene" data-drop="ready" role="group" tabindex="-1" aria-label="扭蛋机台：拖动玻璃或按方向键移动抓爪，按空格或点击下爪抓取">
           <div class="claw-backdrop" aria-hidden="true">
-            <span class="bg-beam bg-beam--a"></span>
-            <span class="bg-beam bg-beam--b"></span>
-            <span class="bg-beam bg-beam--c"></span>
             ${glassLightsHtml()}
-            <div class="neon-sign">
-              <span class="neon-sign-top">STARR</span>
-              <span class="neon-sign-main">CLAW</span>
-              <span class="neon-sign-sub">★ BRAWL CATCHER ★</span>
-            </div>
+            <div class="wall-sign"><b>抓中扭蛋</b><i>就是点名</i></div>
             ${stars}
-            <span class="bg-badge bg-badge--a">★</span>
-            <span class="bg-badge bg-badge--b">✦</span>
-            <span class="bg-stripe bg-stripe--a"></span>
-            <span class="bg-stripe bg-stripe--b"></span>
-            <span class="bg-sticker">LET'S<br>BRAWL!</span>
-            <span class="bg-comic bg-comic--a">POW!</span>
-            <span class="bg-comic bg-comic--b">BAM!</span>
-            <span class="bg-skull">${icon('skull')}</span>
-            <span class="bg-hazard"></span>
           </div>
 
           <div class="claw-rail" id="clawRail" aria-hidden="true">
@@ -653,16 +675,16 @@
               <span class="claw-rope"></span>
               <div class="claw-rig">
                 <svg class="claw-rig-svg" viewBox="0 0 140 132" aria-hidden="true" focusable="false">
-                  <rect x="38" y="4" width="64" height="30" rx="10" fill="#2f7bff" stroke="#0b1233" stroke-width="6"/>
-                  <circle cx="53" cy="19" r="5.5" fill="#fff8e6" stroke="#0b1233" stroke-width="3"/>
-                  <rect x="60" y="30" width="20" height="22" rx="6" fill="#ffd21f" stroke="#0b1233" stroke-width="6"/>
-                  <path class="claw-arm claw-arm--l" d="M58 50 C 36 64, 26 88, 40 112 C 46 120, 58 122, 66 112" fill="none" stroke="#0b1233" stroke-width="11" stroke-linecap="round"/>
-                  <path class="claw-arm claw-arm--l" d="M58 50 C 36 64, 26 88, 40 112 C 46 120, 58 122, 66 112" fill="none" stroke="#ffd21f" stroke-width="5" stroke-linecap="round"/>
-                  <path class="claw-arm claw-arm--r" d="M82 50 C 104 64, 114 88, 100 112 C 94 120, 82 122, 74 112" fill="none" stroke="#0b1233" stroke-width="11" stroke-linecap="round"/>
-                  <path class="claw-arm claw-arm--r" d="M82 50 C 104 64, 114 88, 100 112 C 94 120, 82 122, 74 112" fill="none" stroke="#ffd21f" stroke-width="5" stroke-linecap="round"/>
-                  <path class="claw-arm claw-arm--c" d="M70 52 V 102" fill="none" stroke="#0b1233" stroke-width="10" stroke-linecap="round"/>
+                  <rect x="38" y="4" width="64" height="30" rx="10" fill="#fff8e6" stroke="#1b2540" stroke-width="6"/>
+                  <circle cx="53" cy="19" r="5.5" fill="#e9ac2e" stroke="#1b2540" stroke-width="3"/>
+                  <rect x="60" y="30" width="20" height="22" rx="6" fill="#d9482b" stroke="#1b2540" stroke-width="6"/>
+                  <path class="claw-arm claw-arm--l" d="M58 50 C 36 64, 26 88, 40 112 C 46 120, 58 122, 66 112" fill="none" stroke="#1b2540" stroke-width="11" stroke-linecap="round"/>
+                  <path class="claw-arm claw-arm--l" d="M58 50 C 36 64, 26 88, 40 112 C 46 120, 58 122, 66 112" fill="none" stroke="#e9ac2e" stroke-width="5" stroke-linecap="round"/>
+                  <path class="claw-arm claw-arm--r" d="M82 50 C 104 64, 114 88, 100 112 C 94 120, 82 122, 74 112" fill="none" stroke="#1b2540" stroke-width="11" stroke-linecap="round"/>
+                  <path class="claw-arm claw-arm--r" d="M82 50 C 104 64, 114 88, 100 112 C 94 120, 82 122, 74 112" fill="none" stroke="#e9ac2e" stroke-width="5" stroke-linecap="round"/>
+                  <path class="claw-arm claw-arm--c" d="M70 52 V 102" fill="none" stroke="#1b2540" stroke-width="10" stroke-linecap="round"/>
                   <path class="claw-arm claw-arm--c" d="M70 52 V 102" fill="none" stroke="#fff8e6" stroke-width="4" stroke-linecap="round"/>
-                  <circle cx="70" cy="52" r="7" fill="#ff3347" stroke="#0b1233" stroke-width="4"/>
+                  <circle cx="70" cy="52" r="7" fill="#d9482b" stroke="#1b2540" stroke-width="4"/>
                 </svg>
                 <span class="claw-holding" data-claw-holding aria-hidden="true"></span>
               </div>
@@ -672,24 +694,23 @@
           <div class="claw-field" id="capsuleField" aria-hidden="true"></div>
 
           <div class="claw-chute" aria-hidden="true">
-            <span class="claw-chute-label">PRIZE</span>
+            <span class="claw-chute-label">出蛋口</span>
             <span class="claw-chute-door"></span>
           </div>
           <div class="claw-glass" aria-hidden="true"></div>
-          <span class="claw-scene-code" aria-hidden="true">STARR DROP · 1 PLAY · 1 CATCH</span>
         </div>
 
         <div class="claw-console">
           <div class="console-plate">
-            <span class="console-plate-kicker" id="castKicker">BATCH ${pad2(clawCastIndex + 1)} / ${pad2(CLAW_CASTS.length)} · ${keys.length} 颗</span>
-            <span class="console-count">${esc(state.className)} · 已抓 <b data-stat="today-called">${called}</b> / ${STUDENT_COUNT} · <b data-stat="total-points">${total}</b> 颗星</span>
+            <p class="console-kicker" id="castKicker">第 ${clawCastIndex + 1} 批 · ${esc(cast.name || '')} · ${keys.length} 款</p>
+            <p class="console-count">${esc(state.className)}<span class="dot">·</span>今日已点 <b data-stat="today-called">${called}</b> / ${STUDENT_COUNT} 人<span class="dot">·</span>全班共 <b data-stat="total-points">${total}</b> 颗星</p>
           </div>
           <div class="claw-controls" role="group" aria-label="抓爪操控">
             <button type="button" class="claw-key" data-claw-move="-1" aria-label="按住向左移动抓爪">${icon('arrow-left')}</button>
             <button type="button" class="claw-key claw-key--drop" id="dropClawBtn" data-action="drop-claw" aria-label="下爪抓取（空格）">${icon('claw')}<span>下爪</span></button>
             <button type="button" class="claw-key" data-claw-move="1" aria-label="按住向右移动抓爪">${icon('arrow-right')}</button>
           </div>
-          <button type="button" class="claw-btn claw-btn--ghost console-refill" data-action="reshuffle-cast">${icon('dice')}<span>换一批</span></button>
+          <button type="button" class="console-refill" data-action="reshuffle-cast">${icon('dice')}<span>换一批</span></button>
         </div>
       </div>
     </section>`;
@@ -708,16 +729,21 @@
 
   function historyRowHtml(event) {
     const type = event.type;
-    const title = { roll: '抓中扭蛋', correct: '回答正确', wrong: '回答错误', award: '老师奖励', task: '小任务' }[type] || '老师奖励';
-    const iconName = { roll: 'claw', correct: 'check', wrong: 'close', award: 'gift', task: 'book' }[type] || 'star';
+    const title = { roll: '抓中扭蛋', correct: '回答正确', wrong: '回答错误', award: '老师奖励', task: '小任务', skin: '兑换圣诞套装' }[type] || '老师奖励';
+    const iconName = { roll: 'claw', correct: 'check', wrong: 'close', award: 'gift', task: 'book', skin: 'gift' }[type] || 'star';
     const capsule = event.capsuleKey ? CAPSULES[event.capsuleKey] : null;
     const note = historyCleanNote(type, event.note);
-    const capsuleTag = capsule ? `<span class="history-capsule" aria-hidden="true" style="--top:${capsule.top};--bottom:${capsule.bottom};--accent:${capsule.accent};--tier:${capsule.tierColor};"><i></i></span>` : '';
+    const capsuleTag = capsule
+      ? `<span class="history-capsule" title="${esc(capsuleLabel(event.capsuleKey))}">${capsuleMarkup(event.capsuleKey, 'hist-' + event.id)}</span>`
+      : '';
     let deltaText = '';
     if (type === 'roll') deltaText = '抓中';
     else if (type === 'wrong') deltaText = '不扣分';
+    else if (type === 'skin') deltaText = String(Number(event.delta) || 0);
     else deltaText = '+' + Math.max(0, Number(event.delta) || 0);
-    const deltaClass = type === 'correct' || type === 'award' || type === 'task' ? 'is-plus' : type === 'wrong' ? 'is-zero' : 'is-roll';
+    const deltaClass = type === 'correct' || type === 'award' || type === 'task'
+      ? 'is-plus'
+      : type === 'skin' ? 'is-minus' : type === 'wrong' ? 'is-zero' : 'is-roll';
     return `<li class="history-row history-row--${type}">
       <span class="history-icon">${icon(iconName)}</span>
       <div class="history-main">
@@ -740,7 +766,7 @@
   }
 
   function studentCountText(count) {
-    return pointsUi.query.trim() ? '找到 ' + count + ' 位玩家' : '共 ' + count + ' 位玩家';
+    return pointsUi.query.trim() ? '找到 ' + count + ' 位同学' : '共 ' + count + ' 位同学';
   }
 
   function filteredStudents() {
@@ -751,10 +777,9 @@
 
   function studentCardHtml(student, rank) {
     const podium = rank <= 3 ? ' is-podium rank-' + rank : '';
-    const rankHtml = rank <= 3
-      ? `${icon('crown')}<span>NO.${pad2(rank)}</span>`
-      : `<span>NO.${pad2(rank)}</span>`;
-    return `<a class="student-card theme-${student.theme}${podium}" href="#/student/${encodeURIComponent(student.id)}" aria-label="查看 ${esc(student.name)} 的玩家卡">
+    const rankHtml = rank <= 3 ? `${icon('crown')}<span>第 ${rank} 名</span>` : `<span>第 ${rank} 名</span>`;
+    const skins = ownedSkins(student.id).length;
+    return `<a class="student-card theme-${student.theme}${podium}" href="#/student/${encodeURIComponent(student.id)}" aria-label="查看 ${esc(student.name)} 的积分卡">
       <span class="card-ribbon" aria-hidden="true"></span>
       <div class="card-top">
         <span class="card-rank">${rankHtml}</span>
@@ -764,11 +789,11 @@
         <span class="card-avatar">${esc(initialOf(student.name))}</span>
         <div class="card-info">
           <strong class="card-name">${esc(student.name)}</strong>
-          <span class="card-meta">${icon('claw')} 被抓中 ${rollCallCount(student)} 次<span class="dot">·</span>${icon('book')} ${student.history.length} 条记录</span>
+          <span class="card-meta">被点 ${rollCallCount(student)} 次<span class="dot">·</span>${student.history.length} 条记录${skins ? `<span class="dot">·</span>装扮 ${skins} 颗` : ''}</span>
         </div>
       </div>
       <div class="card-foot">
-        <span class="card-no">PLAYER NO.${pad2(student.no)}</span>
+        <span class="card-no">No.${pad2(student.no)}</span>
         <span class="card-arrow">${icon('arrow-right')}</span>
       </div>
     </a>`;
@@ -790,26 +815,25 @@
   }
 
   function pointsViewHtml() {
-    return `<section class="board-page brawl-page" aria-label="星光榜">
-      <div class="board-tools board-tools--top">
-        <label class="search-box" for="studentSearch">
-          ${icon('search')}
-          <input id="studentSearch" type="search" placeholder="搜索玩家" value="${esc(pointsUi.query)}" autocomplete="off" aria-label="搜索玩家">
-          <button type="button" class="search-clear" data-action="clear-search" aria-label="清除搜索" ${pointsUi.query ? '' : 'hidden'}>${icon('close')}</button>
-        </label>
-        <div class="sort-switch" role="group" aria-label="排序方式">
-          <button type="button" class="sort-btn" data-action="sort" data-sort="roster" aria-pressed="${pointsUi.sort === 'roster'}">按名单</button>
-          <button type="button" class="sort-btn" data-action="sort" data-sort="points" aria-pressed="${pointsUi.sort === 'points'}">按星光</button>
+    return `<section class="board-page" aria-label="星光榜">
+      <header class="page-head">
+        <div class="page-head-copy">
+          <p class="eyebrow">${esc(state.className)}</p>
+          <h1>星光榜</h1>
         </div>
-      </div>
-
-      <div class="list-head">
-        <div class="list-head-copy">
-          <h2>玩家卡册</h2>
-          <span class="list-sub">PLAYER ROSTER</span>
+        <div class="board-tools">
+          <label class="search-box" for="studentSearch">
+            ${icon('search')}
+            <input id="studentSearch" type="search" placeholder="搜索同学" value="${esc(pointsUi.query)}" autocomplete="off" aria-label="搜索同学">
+            <button type="button" class="search-clear" data-action="clear-search" aria-label="清除搜索" ${pointsUi.query ? '' : 'hidden'}>${icon('close')}</button>
+          </label>
+          <div class="sort-switch" role="group" aria-label="排序方式">
+            <button type="button" class="sort-btn" data-action="sort" data-sort="roster" aria-pressed="${pointsUi.sort === 'roster'}">按名单</button>
+            <button type="button" class="sort-btn" data-action="sort" data-sort="points" aria-pressed="${pointsUi.sort === 'points'}">按星星</button>
+          </div>
         </div>
-        <p id="studentCount" class="list-count">${studentCountText(filteredStudents().length)}</p>
-      </div>
+      </header>
+      <p id="studentCount" class="list-count">${studentCountText(filteredStudents().length)}</p>
       <div id="studentGrid" class="student-grid">${studentGridInnerHtml()}</div>
     </section>`;
   }
@@ -834,51 +858,55 @@
     const prev = all[(idx - 1 + all.length) % all.length];
     const next = all[(idx + 1) % all.length];
     const countText = student.history.length > HISTORY_LIMIT ? '最近 ' + HISTORY_LIMIT + ' 条' : student.history.length + ' 条';
-    return `<section class="profile-page brawl-page" aria-labelledby="profileName">
+    const set = SKIN_SETS.xmas;
+    const owned = ownedSkins(student.id);
+    const skinsHtml = owned.length
+      ? `<div class="player-skins">
+          <span class="player-skins-label">已装扮 ${owned.length} 颗</span>
+          <div class="player-skins-list">${owned.map((key) => `<span class="player-skin" title="${esc(capsuleLabel(key))}">${capsuleMarkup(key, 'profile-' + key)}</span>`).join('')}</div>
+        </div>`
+      : `<div class="player-skins player-skins--empty">
+          <span class="player-skins-label">${student.points >= set.price ? '星星够换装扮了' : '攒够 ' + set.price + ' 颗星可以换装扮'}</span>
+          ${student.points >= set.price ? '<a class="player-skins-link" href="#/shop">去皮肤库</a>' : ''}
+        </div>`;
+    return `<section class="profile-page" aria-labelledby="profileName">
       <div class="profile-bar">
         <a class="back-link" href="#/points">${icon('arrow-left')} <span>星光榜</span></a>
         <div class="profile-nav">
-          <a class="round-link" href="#/student/${encodeURIComponent(prev.id)}" aria-label="上一位玩家">${icon('arrow-left')}</a>
-          <span class="profile-no">NO.${pad2(student.no)} / 36</span>
-          <a class="round-link" href="#/student/${encodeURIComponent(next.id)}" aria-label="下一位玩家">${icon('arrow-right')}</a>
+          <a class="round-link" href="#/student/${encodeURIComponent(prev.id)}" aria-label="上一位同学">${icon('arrow-left')}</a>
+          <span class="profile-no">${idx + 1} / ${all.length}</span>
+          <a class="round-link" href="#/student/${encodeURIComponent(next.id)}" aria-label="下一位同学">${icon('arrow-right')}</a>
         </div>
       </div>
       <div class="profile-grid">
         <aside class="player-card theme-${student.theme}">
           <span class="player-card-strip" aria-hidden="true"></span>
           <div class="player-card-top">
-            <span class="player-kicker">PLAYER CARD</span>
-            <span class="player-rank">${icon('crown')} 第 ${rank} 名</span>
+            <span class="player-kicker">积分卡</span>
+            <span class="player-rank">第 ${rank} 名</span>
           </div>
           <div class="player-avatar-wrap">
             <span class="player-avatar">${esc(initialOf(student.name))}</span>
             <span class="player-avatar-star">${icon('star')}</span>
           </div>
           <h1 class="player-name" id="profileName">${esc(student.name)}</h1>
-          <p class="player-class">${esc(state.className)} <span class="dot">·</span> PLAYER NO.${pad2(student.no)}</p>
+          <p class="player-class">${esc(state.className)} <span class="dot">·</span> 名单第 ${student.no} 位</p>
           <div class="player-stars">
             <span class="player-star-icon">${icon('star')}</span>
             <strong>${student.points}</strong>
             <span class="player-star-label">颗星</span>
           </div>
           <div class="player-stats">
-            <div><small>被抓中</small><strong>${rollCallCount(student)}</strong></div>
-            <div><small>开抓记录</small><strong>${student.history.length}</strong></div>
-            <div><small>班级排名</small><strong>#${rank}</strong></div>
+            <div><small>被点名</small><strong>${rollCallCount(student)}</strong></div>
+            <div><small>答对</small><strong>${correctCount(student)}</strong></div>
+            <div><small>记录</small><strong>${student.history.length}</strong></div>
           </div>
-          <div class="player-card-foot">
-            <span>STARR CLAW</span>
-            <span class="player-card-dots" aria-hidden="true">● ● ● ● ●</span>
-            <span>STARR BRAWL</span>
-          </div>
+          ${skinsHtml}
         </aside>
 
         <section class="history-panel" aria-labelledby="historyTitle">
           <div class="panel-head">
-            <div>
-              <p class="eyebrow"><span class="eyebrow-bolt">${icon('bolt')}</span> BATTLE LOG</p>
-              <h2 id="historyTitle">开抓记录</h2>
-            </div>
+            <h2 id="historyTitle">点名记录</h2>
             <span class="panel-count">${countText}</span>
           </div>
           ${historyListHtml(student)}
@@ -887,22 +915,165 @@
     </section>`;
   }
 
+  // ---------- 皮肤：装扮查询与兑换 ----------
+  function skinOf(key) {
+    return (key && state.skins && state.skins[key]) || null;
+  }
+
+  function ownedSkins(studentId) {
+    const id = String(studentId);
+    return Object.keys(state.skins || {}).filter((key) => state.skins[key].ownerId === id);
+  }
+
+  function capsuleLabel(key) {
+    for (let i = 0; i < BATCHES.length; i++) {
+      const idx = BATCHES[i].keys.indexOf(key);
+      if (idx >= 0) return BATCHES[i].name + '第 ' + (idx + 1) + ' 颗';
+    }
+    return '扭蛋';
+  }
+
+  function firstFreeKey() {
+    return Object.keys(CAPSULES).find((key) => !skinOf(key)) || null;
+  }
+
+  function shopStudent() {
+    return getStudent(shopUi.studentId) || sortedByPoints()[0] || null;
+  }
+
+  function shopKey() {
+    return shopUi.key && CAPSULES[shopUi.key] && !skinOf(shopUi.key) ? shopUi.key : firstFreeKey();
+  }
+
+  function correctCount(student) {
+    return student.history.filter((e) => e.type === 'correct').length;
+  }
+
+  function redeemSkin() {
+    const set = SKIN_SETS.xmas;
+    const student = shopStudent();
+    const key = shopKey();
+    if (!student || !key) return;
+    if (student.points < set.price) {
+      showToast('还差 ' + (set.price - student.points) + ' 颗星', { tone: 'warn', icon: 'star' });
+      return;
+    }
+    student.points -= set.price;
+    const event = makeEvent('skin', -set.price, '');
+    event.capsuleKey = key;
+    student.history.push(event);
+    state.skins[key] = { setId: set.id, ownerId: student.id, at: Date.now() };
+    shopUi.key = null;
+    lastJudgedRoll = null;
+    lastJudgeAt = 0;
+    saveState();
+    renderApp({ keepScroll: true });
+    confetti.fire({ count: 70 });
+    showToast(student.name + ' 给' + capsuleLabel(key) + '换上了' + set.name, { tone: 'success', icon: 'gift' });
+  }
+
   function notFoundHtml() {
     return `<section class="not-found">
       <span class="not-found-art">${icon('search')}</span>
-      <h1>没找到这位玩家</h1>
+      <h1>没找到这位同学</h1>
       <a class="btn btn--primary" href="#/points">${icon('arrow-left')} 回到星光榜</a>
     </section>`;
   }
 
   function shopViewHtml() {
-    return `<section class="shop-page shop-page--shell brawl-page" aria-label="皮肤库">
-      <div class="shell-stage" aria-hidden="true">
-        <span class="shell-rays"></span>
-        <div class="shell-capsule">${gachaSvg({ key: 'shell', top: '#ffd21f', bottom: '#7b2cff', accent: '#fff8e6', emblem: 'star', pattern: 'stars' }, 'shop-shell')}</div>
-        <span class="shell-lock">${icon('lock')}</span>
+    const set = SKIN_SETS.xmas;
+    const student = shopStudent();
+    const key = shopKey();
+    const free = Object.keys(CAPSULES).filter((k) => !skinOf(k)).length;
+    const used = Object.keys(CAPSULES).length - free;
+    const order = state.students.slice().sort((a, b) =>
+      (b.points >= set.price ? 1 : 0) - (a.points >= set.price ? 1 : 0) || b.points - a.points || a.no - b.no);
+    const eligible = order.filter((s) => s.points >= set.price).length;
+
+    const studentsHtml = order.map((s) => {
+      const on = !!student && s.id === student.id;
+      const ok = s.points >= set.price;
+      return `<button type="button" class="shop-student${on ? ' is-selected' : ''}${ok ? '' : ' is-short'}" data-action="shop-pick-student" data-student="${s.id}" aria-pressed="${on}">
+        <span class="shop-student-avatar theme-${s.theme}">${esc(initialOf(s.name))}</span>
+        <span class="shop-student-name">${esc(s.name)}</span>
+        <span class="shop-student-stars">${icon('star')} ${s.points}</span>
+      </button>`;
+    }).join('');
+
+    const batchesHtml = BATCHES.map((batch, i) => {
+      const items = batch.keys.filter((k) => CAPSULES[k]).map((k) => {
+        const owner = skinOf(k);
+        const on = k === key;
+        const ownerName = owner ? (getStudent(owner.ownerId) || {}).name || '' : '';
+        return `<button type="button" class="shop-capsule${on ? ' is-selected' : ''}${owner ? ' is-taken' : ''}" data-action="shop-pick-capsule" data-key="${k}" aria-pressed="${on}" aria-label="${esc(capsuleLabel(k))}${owner ? '，已被 ' + esc(ownerName) + ' 装扮' : ''}" ${owner ? 'disabled' : ''}>
+          ${capsuleMarkup(k, 'shop-' + k, owner ? owner.setId : '')}
+          ${owner ? `<span class="shop-capsule-owner" aria-hidden="true">${esc(initialOf(ownerName))}</span>` : `<span class="shop-capsule-no" aria-hidden="true">${batch.keys.indexOf(k) + 1}</span>`}
+        </button>`;
+      }).join('');
+      return `<div class="shop-batch">
+        <h4><span>第 ${i + 1} 批</span>${esc(batch.name)}</h4>
+        <div class="shop-capsules">${items}</div>
+      </div>`;
+    }).join('');
+
+    const balance = student ? student.points : 0;
+    const short = Math.max(0, set.price - balance);
+    const canPay = !!student && !!key && short === 0;
+    let summaryLine = '';
+    let balanceLine = '';
+    if (!student) summaryLine = '还没有同学可以兑换';
+    else if (!key) summaryLine = '所有扭蛋都已经被装扮过了';
+    else {
+      summaryLine = `<b>${esc(student.name)}</b> 用 <b>${set.price}</b> 颗星，给「${esc(capsuleLabel(key))}」换上${esc(set.name)}`;
+      balanceLine = short > 0 ? `还差 ${short} 颗星` : `现有 ${balance} 颗星，换完还剩 ${balance - set.price} 颗`;
+    }
+
+    return `<section class="shop-page" aria-label="皮肤库">
+      <header class="page-head">
+        <div class="page-head-copy">
+          <p class="eyebrow">积分兑换</p>
+          <h1>皮肤库</h1>
+        </div>
+        <p class="page-note">攒够星星就能换一套装扮，挑一颗扭蛋穿上它。<br>装扮只是好看，不影响点名。</p>
+      </header>
+
+      <div class="shop-grid">
+        <aside class="skin-card">
+          <div class="skin-preview">
+            <span class="skin-preview-disc" aria-hidden="true"></span>
+            <div class="skin-preview-capsule">${capsuleMarkup('cola', 'shop-preview', set.id)}</div>
+            <span class="skin-preview-tag">装扮后</span>
+          </div>
+          <div class="skin-body">
+            <h2>${esc(set.name)}</h2>
+            <ul class="skin-parts">${set.parts.map((p) => `<li>${esc(p)}</li>`).join('')}</ul>
+            <p class="skin-price">${icon('star')}<strong>${set.price}</strong><span>颗星 / 每颗扭蛋</span></p>
+            <p class="skin-note">已装扮 ${used} 颗，还有 ${free} 颗可以装扮。</p>
+          </div>
+        </aside>
+
+        <div class="shop-steps">
+          <section class="shop-step">
+            <h3><span class="step-no">1</span>谁来兑换<small>${eligible} 位同学够星</small></h3>
+            <div class="shop-students">${studentsHtml}</div>
+          </section>
+          <section class="shop-step">
+            <h3><span class="step-no">2</span>装扮哪颗扭蛋<small>点一下要装扮的扭蛋</small></h3>
+            ${batchesHtml}
+          </section>
+          <section class="shop-step shop-step--pay">
+            <h3><span class="step-no">3</span>确认兑换</h3>
+            <div class="shop-summary">
+              <span class="shop-summary-capsule">${key ? capsuleMarkup(key, 'shop-summary', set.id) : icon('gift')}</span>
+              <div class="shop-summary-copy">
+                <p class="shop-summary-line">${summaryLine}</p>
+                <p class="shop-summary-balance">${balanceLine}</p>
+              </div>
+              <button type="button" class="btn btn--primary" data-action="redeem-skin" ${canPay ? '' : 'disabled'}>${icon('gift')} 兑换</button>
+            </div>
+          </section>
+        </div>
       </div>
-      <p class="shell-soon">COMING SOON</p>
     </section>`;
   }
 
@@ -950,7 +1121,7 @@
   // ============================================================
 
   const CAPSULE_FILL = 0.7455; // 扭蛋圆壳占 SVG 宽度比例
-  const CLAW_GRAB_OFFSET = 161; // 空载抓爪中心到场景顶部的距离
+  const CLAW_GRAB_OFFSET = 1.1167; // 抓取偏移 = 9 + 该系数 × 抓爪宽度（136px 宽时约 161px）
   const PILE_GRAVITY = 2300;
   const PILE_STEPS = 4;
   const PILE_SOLVER_ITERS = 9;
@@ -992,10 +1163,11 @@
     m.holding = null;
   }
 
-  function buildPileKeys(cast) {
+  function buildPileKeys(cast, size) {
     const keys = castKeys(cast);
     const list = [];
-    for (let i = 0; i < PILE_SIZE; i++) list.push(keys[i % keys.length]);
+    const count = size || PILE_SIZE;
+    for (let i = 0; i < count; i++) list.push(keys[i % keys.length]);
     for (let i = list.length - 1; i > 0; i--) {
       const j = Math.floor(Math.random() * (i + 1));
       const tmp = list[i]; list[i] = list[j]; list[j] = tmp;
@@ -1028,11 +1200,11 @@
     const meta = CAPSULES[key];
     if (!meta) return null;
     const node = document.createElement('span');
-    node.className = 'pile-capsule tier-' + esc(meta.tier || 'common');
+    const skin = skinOf(key);
+    node.className = 'pile-capsule';
     node.style.width = ((m.r * 2) / CAPSULE_FILL).toFixed(1) + 'px';
-    node.style.setProperty('--tier', meta.tierColor || '#58d84a');
     node.dataset.key = key;
-    node.innerHTML = gachaSvg(meta, 'pile-' + (++eventSeq) + '-' + key);
+    node.innerHTML = gachaSvg(meta, 'pile-' + (++eventSeq) + '-' + key, skin ? skin.setId : '');
     m.field.appendChild(node);
     const body = {
       key, node,
@@ -1099,7 +1271,7 @@
     const xMin = m.bounds.left + r;
     const xMax = m.bounds.right - r;
     const span = Math.max(1, xMax - xMin);
-    const cols = Math.max(8, Math.min(11, Math.round(span / (r * 1.9))));
+    const cols = Math.max(3, Math.min(11, Math.round(span / (r * 1.9))));
     const zLo = m.D * 0.08;
     const zHi = m.D * 0.92;
     const plan = keys.map((key, i) => {
@@ -1261,7 +1433,7 @@
   function updateCastKicker() {
     const kicker = $('#castKicker', appEl);
     if (!kicker) return;
-    kicker.textContent = 'BATCH ' + pad2(clawCastIndex + 1) + ' / ' + pad2(CLAW_CASTS.length) + ' · ' + castKeys(currentCast()).length + ' 颗';
+    kicker.textContent = '第 ' + (clawCastIndex + 1) + ' 批 · ' + (currentCast().name || '') + ' · ' + castKeys(currentCast()).length + ' 款';
   }
 
   function resetClawState(full) {
@@ -1289,7 +1461,8 @@
     if (!m) return;
     const hold = $('[data-claw-holding]', m.rail);
     if (!hold) return;
-    hold.innerHTML = gachaSvg(CAPSULES[key] || {}, 'hold-' + key);
+    const skin = skinOf(key);
+    hold.innerHTML = gachaSvg(CAPSULES[key] || {}, 'hold-' + key, skin ? skin.setId : '');
   }
 
   function machineLater(ms, fn) {
@@ -1309,15 +1482,19 @@
     const field = $('#capsuleField', appEl);
     const rail = $('#clawRail', appEl);
     if (!scene || !field || !rail) return;
-    const W = Math.max(380, Math.round(scene.clientWidth || 1280));
-    const H = Math.max(300, Math.round(scene.clientHeight || W * 0.58));
+    const W = Math.max(280, Math.round(scene.clientWidth || 1280));
+    const H = Math.max(200, Math.round(scene.clientHeight || W * 0.58));
     const r = Math.round(clampValue(W * 0.038, 26, 54));
     const chute = Math.round(clampValue(W * 0.077, 74, 108));
+    const clawW = Math.round(clampValue(W * 0.0919, 60, 136));
+    const grabOffset = Math.round(9 + CLAW_GRAB_OFFSET * clawW);
+    const pileSize = clampValue(Math.round(PILE_SIZE * Math.pow(W / 1400, 1.3)), 10, PILE_SIZE);
     const floorFront = H - 14;
     const floorGap = Math.round(r * 1.02);
     const D = Math.round(clampValue(r * 1.9, 86, 112));
     const m = {
       scene, field, rail, W, H, r, D, floorFront, floorGap,
+      clawW, grabOffset, pileSize,
       bounds: { left: 16, right: W - chute - 4, floor: floorFront },
       bodies: [],
       clawX: W / 2,
@@ -1350,7 +1527,8 @@
     m.clawX = clampValue(m.clawX, m.minX, m.maxX);
     m.dragX = m.clawX;
     machine = m;
-    initPile(buildPileKeys(currentCast()), { instant: !!options.instant });
+    scene.style.setProperty('--claw-w', clawW + 'px');
+    initPile(buildPileKeys(currentCast(), pileSize), { instant: !!options.instant });
     updateCastKicker();
     bindMachine(m);
     renderMachine();
@@ -1429,9 +1607,10 @@
     m.scene.setAttribute('aria-busy', 'true');
     const target = findDropTarget();
     const targetScr = target ? screenOfBody(target, m) : null;
+    const dropMax = Math.max(12, m.H + 21 - m.grabOffset);
     const dropY = targetScr
-      ? clampValue(targetScr.y - CLAW_GRAB_OFFSET, 12, m.H - 140)
-      : clampValue(m.H - 250, 12, m.H - 140);
+      ? clampValue(targetScr.y - m.grabOffset, 12, dropMax)
+      : clampValue(m.H - 110 - m.grabOffset, 12, dropMax);
     m.drop = { target, dropY, key: target ? target.key : null };
     resetClawState(true);
     if (target) {
@@ -1776,52 +1955,30 @@
     focusElement(modalRoot.querySelector('[data-action="judge-correct"]'));
   }
 
-  function rollModalHtml(modal) {
-    const student = getStudent(modal.studentId);
-    if (!student) return '';
-    const key = modal.capsuleKey && CAPSULES[modal.capsuleKey] ? modal.capsuleKey : castKeys(currentCast())[0];
-    const meta = CAPSULES[key] || { tier: 'common', tierColor: '#58d84a', top: '#ffd21f', bottom: '#ff9d00', accent: '#fff8e6', emblem: 'star', pattern: 'stars' };
+  function rollModalHtml() {
+    const roll = rollModal;
+    const student = getStudent(roll.studentId);
+    const isPending = roll.phase === 'pending';
+    const phase = isPending ? 'pending' : roll.phase === 'correct' ? 'correct' : 'wrong';
+    const kicker = isPending ? '抓中扭蛋 · 请起立' : phase === 'correct' ? '回答正确' : '回答错误';
     const nameLen = Array.from(student.name).length;
-    const longName = nameLen > 4 ? ' roll-name--long' : '';
-    const calledCount = calledTodaySet().size;
-    return `<div class="modal-overlay roll-overlay">
-      <section class="modal roll-modal brawl-modal" role="dialog" aria-modal="true" aria-labelledby="rollName" tabindex="-1">
-        <span class="roll-prize-tag">★ STARR DROP</span>
-        <button class="modal-close" type="button" data-action="close-modal" aria-label="关闭点名卡">${icon('close')}</button>
-        <div class="roll-grid">
-          <div class="roll-stage">
-            <span class="roll-stage-kicker">PRIZE · NO.${pad2(student.no)}</span>
-            <div class="roll-capsule tier-${esc(meta.tier)}" style="--accent:${meta.top};--accent-deep:${meta.bottom};--accent-soft:${meta.accent};--tier:${meta.tierColor};">
-              ${capsuleMarkup(key, 'roll-' + key)}
-            </div>
-            <span class="roll-stage-spark roll-stage-spark--a" aria-hidden="true">${icon('sparkle')}</span>
-            <span class="roll-stage-spark roll-stage-spark--b" aria-hidden="true">${icon('star')}</span>
-            <span class="roll-stage-spark roll-stage-spark--c" aria-hidden="true">${icon('sparkle')}</span>
-          </div>
-          <div class="roll-info">
-            <p class="eyebrow"><span class="eyebrow-bolt">${icon('bolt')}</span> STARR DROP</p>
-            <h2 class="roll-name${longName}" id="rollName" data-roll-name>${esc(student.name)}</h2>
-            <div class="roll-chips">
-              <span class="roll-chip">${icon('star')} 当前 <b data-roll-points>${student.points}</b> 颗星</span>
-              <span class="roll-chip">${icon('claw')} 今日已抓 <b>${calledCount}</b> / ${STUDENT_COUNT}</span>
-            </div>
-            <div class="roll-actions">
-              <button class="judge-btn judge-btn--right" type="button" data-action="judge-correct">
-                <span class="judge-icon">${icon('check')}</span>
-                <span class="judge-copy"><small>回答正确</small><strong>+1 颗星</strong></span>
-              </button>
-              <button class="judge-btn judge-btn--wrong" type="button" data-action="judge-wrong">
-                <span class="judge-icon">${icon('close')}</span>
-                <span class="judge-copy"><small>回答错误</small><strong>不扣分</strong></span>
-              </button>
-            </div>
-            <div class="roll-foot">
-              <button class="link-btn" type="button" data-action="undo-roll">${icon('undo')} 取消这次开抓</button>
-              <span class="roll-foot-code" aria-hidden="true">NO.${pad2(student.no)} / 36</span>
-            </div>
-          </div>
-        </div>
-      </section>
+    const longCls = nameLen > 8 ? ' roll-title--xlong' : nameLen > 4 ? ' roll-title--long' : '';
+    const sub = isPending ? '请起立回答 · 老师来判定' : phase === 'correct' ? '星星 +1' : '不扣分，下次再来';
+    const capsuleHtml = `<div class="roll-capsule roll-capsule--${phase}">${capsuleMarkup(roll.capsuleKey, 'roll-' + roll.capsuleKey)}</div>`;
+    const avatarHtml = isPending ? '' : `<span class="roll-avatar theme-${student.theme}">${esc(initialOf(student.name))}</span>`;
+    const actionsHtml = isPending
+      ? `<button type="button" class="btn btn--primary btn--wide" data-action="judge-correct">${icon('check')} 回答正确</button>
+         <button type="button" class="btn btn--ghost btn--wide" data-action="judge-wrong">${icon('close')} 回答错误</button>`
+      : `<button type="button" class="btn btn--primary btn--wide" data-action="close-modal">${icon('check')} 好的</button>`;
+    return `<div class="modal-overlay roll-overlay is-${phase}">
+      <div class="modal roll-modal is-${phase}" role="dialog" aria-modal="true" aria-labelledby="rollTitle" aria-describedby="rollSub" tabindex="-1">
+        <div class="roll-capsule-slot">${capsuleHtml}${avatarHtml}</div>
+        <p class="roll-kicker">${kicker}</p>
+      <h2 class="roll-title${longCls}" id="rollTitle">${esc(student.name)}</h2>
+        <p class="roll-sub" id="rollSub">${sub}</p>
+        <div class="roll-actions">${actionsHtml}</div>
+        <button type="button" class="roll-undo" data-action="undo-roll">${icon('undo')} 抓错了，撤销这次点名</button>
+      </div>
     </div>`;
   }
 
@@ -1933,7 +2090,7 @@
     machine.field.innerHTML = '';
     machine.clawX = clampValue(machine.W / 2, machine.minX, machine.maxX);
     updateCastKicker();
-    initPile(buildPileKeys(currentCast()));
+    initPile(buildPileKeys(currentCast(), machine.pileSize));
     machine.idleSince = performance.now();
   }
   // ============================================================
@@ -1952,67 +2109,45 @@
   }
 
   function confirmBoxHtml() {
-    return `<div class="confirm-card">
-      <span class="confirm-icon">!</span>
-      <div class="confirm-copy">
-        <strong>确定清空全部积分吗？</strong>
-        <p>积分与成长记录归零，无法撤销。名单和班级保留。</p>
-        <div class="confirm-actions">
-          <button type="button" class="btn btn--ghost btn--small" data-action="cancel-clear">先不，再想想</button>
-          <button type="button" class="btn btn--danger btn--small" data-action="confirm-clear">确定清空</button>
-        </div>
+    return `<div class="confirm-card" role="alertdialog" aria-labelledby="confirmTitle" aria-describedby="confirmText" tabindex="-1">
+      <span class="confirm-icon">${icon('trash')}</span>
+      <h4 id="confirmTitle">清空全部积分？</h4>
+      <p id="confirmText">所有同学的星星、记录和已兑换的装扮都会清零，无法撤销。名单和班级保留。</p>
+      <div class="confirm-actions">
+        <button type="button" class="btn btn--ghost btn--small" data-action="cancel-clear">先不了</button>
+        <button type="button" class="btn btn--danger btn--small" data-action="confirm-clear">清空积分</button>
       </div>
     </div>`;
   }
 
   function settingsModalHtml() {
-    const modal = settingsModal || {};
-    const confirm = modal.confirm === 'clear';
-    const names = state.students.map((s) => s.name).join('\n');
     return `<div class="modal-overlay settings-overlay">
-      <section class="modal settings-modal" role="dialog" aria-modal="true" aria-labelledby="settingsTitle" tabindex="-1">
-        <header class="settings-head">
-          <div>
-            <p class="eyebrow"><span class="eyebrow-bolt">✦</span> CONTROL PANEL</p>
-            <h2 id="settingsTitle">老师设置</h2>
-          </div>
-          <button class="modal-close" type="button" data-action="close-modal" aria-label="关闭设置">${icon('close')}</button>
-        </header>
-
-        <div class="settings-panels">
-          <section class="settings-block">
-            <div class="block-head">
-              <span class="block-no">01</span>
-              <h3>班级名称</h3>
-            </div>
-            <input id="classNameInput" class="text-input" type="text" maxlength="16" value="${esc(state.className)}" aria-label="班级名称" autocomplete="off" spellcheck="false">
-          </section>
-
-          <section class="settings-block">
-            <div class="block-head">
-              <span class="block-no">02</span>
-              <h3>玩家名单</h3>
-              <span id="rosterCount" class="roster-count">${rosterCount()} / ${STUDENT_COUNT}</span>
-            </div>
-            <textarea id="rosterInput" class="roster-input" rows="8" spellcheck="false" aria-label="玩家名单">${esc(names)}</textarea>
-            <p id="rosterError" class="field-error" role="alert" hidden></p>
-          </section>
-
-          <section class="settings-block settings-block--data">
-            <div class="block-head">
-              <span class="block-no">03</span>
-              <h3>数据管理</h3>
-            </div>
-            <button type="button" class="danger-btn" data-action="ask-clear">${icon('trash')} 清空全部积分</button>
-            <div id="confirmBox" class="confirm-box">${confirm ? confirmBoxHtml() : ''}</div>
-          </section>
+      <div class="modal settings-modal" role="dialog" aria-modal="true" aria-labelledby="settingsTitle" tabindex="-1">
+        <div class="modal-head">
+          <h2 id="settingsTitle">老师设置</h2>
+          <button type="button" class="modal-close" data-action="close-modal" aria-label="关闭设置">${icon('close')}</button>
         </div>
-
-        <footer class="settings-foot" id="settingsFoot" ${confirm ? 'hidden' : ''}>
-          <button class="btn btn--ghost" type="button" data-action="close-modal">取消</button>
-          <button class="btn btn--primary" type="button" data-action="save-roster">${icon('check')} 保存名单</button>
-        </footer>
-      </section>
+        <div class="modal-body">
+          <label class="field">
+            <span>班级名称</span>
+            <input type="text" id="classNameInput" maxlength="16" value="${esc(state.className)}" autocomplete="off">
+          </label>
+          <label class="field">
+            <span class="field-label-row"><span>学生名单</span><span id="rosterCount" class="field-counter">${rosterCount()} / ${STUDENT_COUNT}</span></span>
+            <textarea id="rosterInput" rows="9" spellcheck="false">${esc(state.students.map((s) => s.name).join('\n'))}</textarea>
+            <span class="field-hint">每行一个名字，顺序就是名单顺序。必须是 ${STUDENT_COUNT} 位。</span>
+            <span id="rosterError" class="field-error" hidden></span>
+          </label>
+        </div>
+        <div id="confirmBox"></div>
+        <div class="modal-foot" id="settingsFoot">
+          <button type="button" class="btn btn--danger-ghost" data-action="ask-clear">${icon('trash')} 清空全部积分</button>
+          <div class="modal-foot-right">
+            <button type="button" class="btn btn--ghost" data-action="close-modal">取消</button>
+            <button type="button" class="btn btn--primary" data-action="save-roster">${icon('check')} 保存</button>
+          </div>
+        </div>
+      </div>
     </div>`;
   }
 
@@ -2130,13 +2265,14 @@
       student.points = 0;
       student.history = [];
     });
+    state.skins = {};
     lastJudgedRoll = null;
     lastJudgeAt = 0;
     saveState();
     forgetLastJudgedRoll();
     closeModal({ silent: true });
     renderApp({ keepScroll: true });
-    showToast('积分与成长记录已清空', { tone: 'dark', icon: 'undo' });
+    showToast('星星、记录和装扮都已清空', { tone: 'dark', icon: 'undo' });
   }
 
   // ============================================================
@@ -2202,6 +2338,19 @@
         break;
       case 'clear-search':
         clearSearch();
+        break;
+      case 'shop-pick-student':
+        shopUi.studentId = el ? el.dataset.student : null;
+        renderApp({ keepScroll: true });
+        focusElement($(`[data-action="shop-pick-student"][data-student="${shopUi.studentId}"]`));
+        break;
+      case 'shop-pick-capsule':
+        shopUi.key = el ? el.dataset.key : null;
+        renderApp({ keepScroll: true });
+        focusElement($(`[data-action="shop-pick-capsule"][data-key="${shopUi.key}"]`));
+        break;
+      case 'redeem-skin':
+        redeemSkin();
         break;
       default:
         break;
