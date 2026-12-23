@@ -925,6 +925,11 @@
     return state.skins && state.skins[id] ? [id] : [];
   }
 
+  function studentSkin(studentId) {
+    const id = String(studentId || '');
+    return (state.skins && state.skins[id]) || null;
+  }
+
   function capsuleLabel(key) {
     for (let i = 0; i < BATCHES.length; i++) {
       const idx = BATCHES[i].keys.indexOf(key);
@@ -1939,7 +1944,8 @@
     const nameLen = Array.from(student.name).length;
     const longCls = nameLen > 8 ? ' roll-title--xlong' : nameLen > 4 ? ' roll-title--long' : '';
     const sub = isPending ? '请起立回答 · 老师来判定' : phase === 'correct' ? '星星 +1' : '不扣分，下次再来';
-    const capsuleHtml = `<div class="roll-capsule roll-capsule--${phase}">${capsuleMarkup(roll.capsuleKey, 'roll-' + roll.capsuleKey)}</div>`;
+    const studentSkinSet = studentSkin(student.id);
+    const capsuleHtml = `<div class="roll-capsule roll-capsule--${phase}">${capsuleMarkup(roll.capsuleKey, 'roll-' + roll.capsuleKey, studentSkinSet ? studentSkinSet.setId : '')}</div>`;
     const avatarHtml = isPending ? '' : `<span class="roll-avatar theme-${student.theme}">${esc(initialOf(student.name))}</span>`;
     const actionsHtml = isPending
       ? `<button type="button" class="btn btn--primary btn--wide" data-action="judge-correct">${icon('check')} 回答正确</button>
