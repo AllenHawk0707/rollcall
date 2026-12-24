@@ -3126,6 +3126,197 @@ svg {
   }
 }
 
+/* ---------- 开发者模式 · 纸品工具台 ---------- */
+/* These hooks are intentionally scoped to the dev-* namespace so the
+   classroom-facing controls above keep their existing visual language. */
+.dev-mode-modal {
+  width: min(100%, 720px);
+  max-height: calc(100vh - 32px);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--cream);
+  border: 2px solid var(--ink);
+  border-radius: 6px 18px 12px 16px;
+  box-shadow: 10px 10px 0 var(--ink);
+  transform: rotate(-0.35deg);
+}
+
+.dev-mode-modal::before {
+  content: "DEVELOPER NOTES";
+  display: block;
+  padding: 6px 18px 5px;
+  background: var(--mustard);
+  border-bottom: 2px solid var(--ink);
+  color: var(--ink);
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: 0.16em;
+  text-align: right;
+}
+
+.dev-mode-modal .modal-head {
+  padding-top: 14px;
+  background: var(--paper-hi);
+}
+
+.dev-mode-modal .modal-body {
+  gap: 12px;
+  padding: 16px 20px 12px;
+  background-image: repeating-linear-gradient(
+    to bottom,
+    transparent 0,
+    transparent 31px,
+    rgba(35, 40, 35, 0.06) 32px
+  );
+}
+
+.dev-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 10px 12px;
+  background: var(--teal-soft);
+  border: 2px solid var(--ink);
+  border-radius: 8px;
+  box-shadow: 3px 3px 0 var(--teal-deep);
+}
+
+.dev-toolbar > :first-child {
+  font-family: var(--font-display);
+  font-weight: 900;
+  letter-spacing: 0.04em;
+}
+
+.dev-student-row {
+  display: grid;
+  grid-template-columns: minmax(130px, 1fr) minmax(110px, auto) auto;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  background: var(--card);
+  border: 1.5px dashed var(--ink-2);
+  border-radius: 5px 10px 7px 9px;
+  box-shadow: 2px 2px 0 var(--line-soft);
+}
+
+.dev-student-row:nth-child(odd) {
+  transform: rotate(0.2deg);
+}
+
+.dev-student-row > * {
+  min-width: 0;
+}
+
+.dev-student-row label,
+.dev-student-row .dev-student-name {
+  font-weight: 800;
+  color: var(--ink-2);
+  overflow-wrap: anywhere;
+}
+
+.dev-points-input {
+  width: 110px;
+  min-height: 40px;
+  padding: 6px 10px;
+  background: var(--paper-hi);
+  border: 2px solid var(--ink);
+  border-radius: 6px;
+  box-shadow: inset 2px 2px 0 rgba(35, 40, 35, 0.1);
+  font-variant-numeric: tabular-nums;
+  font-weight: 800;
+  text-align: right;
+  transition: border-color 0.12s ease, background-color 0.12s ease, box-shadow 0.12s ease;
+}
+
+.dev-points-input::placeholder {
+  color: var(--ink-3);
+  font-weight: 600;
+}
+
+.dev-points-input:hover {
+  background: #fffdf5;
+}
+
+.dev-points-input:focus {
+  border-color: var(--red-deep);
+  background: var(--cream);
+  box-shadow: inset 2px 2px 0 rgba(35, 40, 35, 0.08), 3px 3px 0 var(--red-deep);
+  outline: none;
+}
+
+.dev-skin-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 4px 10px 4px 6px;
+  background: var(--paper-hi);
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+  box-shadow: 2px 2px 0 var(--ink);
+  font-size: 13px;
+  font-weight: 800;
+  cursor: pointer;
+  user-select: none;
+}
+
+.dev-skin-toggle:hover {
+  background: var(--mustard-soft);
+}
+
+.dev-skin-toggle input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.dev-skin-toggle::before {
+  content: "";
+  width: 28px;
+  height: 18px;
+  flex: none;
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+  background: var(--paper-lo);
+  box-shadow: inset 0 0 0 2px var(--paper-hi);
+  transition: background-color 0.15s ease;
+}
+
+.dev-skin-toggle:has(input:checked)::before {
+  background: var(--teal);
+  box-shadow: inset 8px 0 0 var(--cream), inset 0 0 0 2px var(--teal-deep);
+}
+
+.dev-skin-toggle:focus-within {
+  outline: 3px solid var(--red);
+  outline-offset: 2px;
+}
+
+@media (max-width: 640px) {
+  .dev-mode-modal {
+    box-shadow: 6px 6px 0 var(--ink);
+    transform: none;
+  }
+
+  .dev-student-row {
+    grid-template-columns: 1fr auto;
+  }
+
+  .dev-student-row .dev-points-input {
+    grid-column: 1;
+    width: 100%;
+  }
+
+  .dev-student-row .btn,
+  .dev-student-row .dev-skin-toggle {
+    grid-column: 2;
+    grid-row: 2;
+  }
+}
+
 /* ---------- 减少动态 ---------- */
 
 @media (prefers-reduced-motion: reduce) {

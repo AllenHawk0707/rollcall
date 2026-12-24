@@ -44,6 +44,8 @@
   let activeRoute = { name: 'claw', id: null };
   let rollModal = null;      // { studentId, eventIds, trigger, source, capsuleKey, phase }
   let settingsModal = null;  // { trigger, confirm, section }
+  let developerMode = false;
+  let developerStudentId = null;
 
   // ============================================================
   // 1. 基础工具 / 状态 / 本地存储
@@ -2105,10 +2107,24 @@
   }
 
   function settingsModalHtml() {
+    const devStudent = getStudent(developerStudentId || (state.students[0] && state.students[0].id));
+    const skinSetId = Object.keys(SKIN_SETS)[0] || 'xmas';
+    const skinOwned = !!(devStudent && state.skins && state.skins[devStudent.id]);
+    const devPanel = developerMode && devStudent ? `<section class="dev-mode-modal" aria-label="开发者模式">
+      <div class="dev-toolbar"><span>开发者模式</span><small>仅用于课堂演示调试</small></div>
+      <div class="dev-student-row">
+        <label for="devStudentSelect">选择同学</label>
+        <select id="devStudentSelect">${state.students.map((s) => `<option value="${esc(s.id)}" ${s.id === devStudent.id ? 'selected' : ''}>${esc(s.name)}</option>`).join('')}</select>
+        <label for="devPointsInput">积分数</label>
+        <input class="dev-points-input" type="number" id="devPointsInput" min="0" step="1" value="${devStudent.points}" aria-label="积分数">
+        <label class="dev-skin-toggle"><input type="checkbox" id="devSkinInput" ${skinOwned ? 'checked' : ''}>拥有皮肤（${esc((SKIN_SETS[skinSetId] && SKIN_SETS[skinSetId].name) || skinSetId)}）</label>
+        <button type="button" class="btn btn--primary btn--small" data-action="save-dev-student">保存修改</button>
+      </div>
+    </section>` : '';
     return `<div class="modal-overlay settings-overlay">
       <div class="modal settings-modal" role="dialog" aria-modal="true" aria-labelledby="settingsTitle" tabindex="-1">
         <div class="modal-head">
-          <h2 id="settingsTitle">老师设置</h2>
+          <h2 id="settingsTitle" tabindex="0">老师设置</h2>
           <button type="button" class="modal-close" data-action="close-modal" aria-label="关闭设置">${icon('close')}</button>
         </div>
         <div class="modal-body">
@@ -2116,6 +2132,7 @@
             <span>班级名称</span>
             <input type="text" id="classNameInput" maxlength="16" value="${esc(state.className)}" autocomplete="off">
           </label>
+          ${devPanel}
           <label class="field">
             <span class="field-label-row"><span>学生名单</span><span id="rosterCount" class="field-counter">${rosterCount()} / ${STUDENT_COUNT}</span></span>
             <textarea id="rosterInput" rows="9" spellcheck="false">${esc(state.students.map((s) => s.name).join('\n'))}</textarea>
@@ -2133,6 +2150,40 @@
         </div>
       </div>
     </div>`;
+  }
+
+  function unlockDeveloperMode() {
+    const password = window.prompt('请输入开发者密码');
+    if (password !== 'Ql100310') {
+      if (password !== null) showToast('密码错误', { tone: 'dark' });
+      return;
+    }
+    developerMode = true;
+    developerStudentId = developerStudentId || (state.students[0] && state.students[0].id);
+    if (settingsModal) {
+      modalRoot.innerHTML = settingsModalHtml();
+      focusElement($('#devStudentSelect'));
+    }
+    showToast('开发者模式已开启', { tone: 'success', icon: 'check' });
+  }
+
+  function saveDevStudent() {
+    if (!developerMode) return;
+    const select = $('#devStudentSelect');
+    const pointsInput = $('#devPointsInput');
+    const skinInput = $('#devSkinInput');
+    const student = getStudent(select ? select.value : developerStudentId);
+    if (!student) return;
+    const points = Math.max(0, Math.round(Number(pointsInput && pointsInput.value) || 0));
+    student.points = points;
+    const setId = Object.keys(SKIN_SETS)[0] || 'xmas';
+    if (skinInput && skinInput.checked) state.skins[student.id] = { setId, ownerId: student.id, at: Date.now() };
+    else if (state.skins) delete state.skins[student.id];
+    developerStudentId = student.id;
+    saveState();
+    renderApp({ keepScroll: true });
+    if (settingsModal) { modalRoot.innerHTML = settingsModalHtml(); document.body.classList.add('modal-open'); }
+    showToast('开发者修改已保存', { tone: 'success', icon: 'check' });
   }
 
   function openSettingsModal(options = {}) {
@@ -2281,6 +2332,9 @@
 
   function handleAction(action, el) {
     switch (action) {
+      case 'save-dev-student':
+        saveDevStudent();
+        break;
       case 'open-settings':
         openSettingsModal({ trigger: el });
         break;
@@ -2343,6 +2397,8 @@
   }
 
   function bindEvents() {
+    let settingsTitleClicks = 0;
+    let settingsTitleTimer = 0;
     document.addEventListener('click', (event) => {
       const overlay = event.target && event.target.classList ? event.target.classList.contains('modal-overlay') : false;
       if (overlay) {
@@ -2350,6 +2406,16 @@
         return;
       }
       const actionEl = event.target.closest ? event.target.closest('[data-action]') : null;
+      const titleEl = event.target.closest ? event.target.closest('#settingsTitle') : null;
+      if (titleEl) {
+        settingsTitleClicks += 1;
+        window.clearTimeout(settingsTitleTimer);
+        settingsTitleTimer = window.setTimeout(() => { settingsTitleClicks = 0; }, 1200);
+        if (settingsTitleClicks >= 5) {
+          settingsTitleClicks = 0;
+          unlockDeveloperMode();
+        }
+      }
       if (!actionEl) return;
       if (actionEl.disabled) return;
       event.preventDefault();
