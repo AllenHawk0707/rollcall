@@ -617,7 +617,7 @@
   }
 
   function currentCast() {
-    return CLAW_CASTS[clawCastIndex % CLAW_CASTS.length] || CLAW_CASTS[0];
+    return { name: '随机池', keys: Object.keys(CAPSULES) };
   }
 
   function castKeys(cast) {
@@ -706,7 +706,7 @@
 
         <div class="claw-console">
           <div class="console-plate">
-            <p class="console-kicker" id="castKicker">第 ${clawCastIndex + 1} 批 · ${esc(cast.name || '')} · ${keys.length} 款</p>
+            <p class="console-kicker" id="castKicker">随机抽选池 · ${keys.length} 款</p>
             <p class="console-count">${esc(state.className)}<span class="dot">·</span>今日已点 <b data-stat="today-called">${called}</b> / ${STUDENT_COUNT} 人<span class="dot">·</span>全班共 <b data-stat="total-points">${total}</b> 颗星</p>
           </div>
           <div class="claw-controls" role="group" aria-label="抓爪操控">
@@ -1113,8 +1113,8 @@
   const PILE_SOLVER_ITERS = 9;
   const PILE_FREEZE_MS = 3000;
   const DROP_LEAD_MS = 90; // 开场先让霓虹灯/抓爪亮个相，再落第一颗
-  const DROP_STAGGER_MS = 24; // 每颗扭蛋依次落下的间隔
-  const DROP_JITTER_MS = 16;
+  const DROP_STAGGER_MS = 8; // 快速铺满扭蛋池
+  const DROP_JITTER_MS = 6;
   const DROP_QUIET_SPEED = 62; // 全场速度低于它并持续一小会儿，就算落稳了
   const DROP_QUIET_MS = 180;
   const DROP_MAX_MS = 4200; // 兜底：无论如何不让操作等超过这个时间
@@ -1419,7 +1419,7 @@
   function updateCastKicker() {
     const kicker = $('#castKicker', appEl);
     if (!kicker) return;
-    kicker.textContent = '第 ' + (clawCastIndex + 1) + ' 批 · ' + (currentCast().name || '') + ' · ' + castKeys(currentCast()).length + ' 款';
+      kicker.textContent = '随机抽选池 · ' + castKeys(currentCast()).length + ' 款';
   }
 
   function resetClawState(full) {
@@ -2076,13 +2076,13 @@
   function reshuffleCast() {
     if (activeRoute.name !== 'claw' || rollModal || settingsModal) return;
     if (machine && (machine.busy || machine.paused)) return;
-    clawCastIndex = (clawCastIndex + 1) % CLAW_CASTS.length;
     forgetLastJudgedRoll();
     lastJudgeAt = 0;
     if (machine) {
       resetClawState(true);
       mAfterReshuffle();
-      showToast('换了一批扭蛋', { tone: 'dark', icon: 'dice', duration: 2200 });
+        resetCapsulePool();
+        showToast('已随机打乱扭蛋池', { tone: 'dark', icon: 'dice', duration: 1800 });
     } else {
       renderApp({ keepScroll: true });
     }
