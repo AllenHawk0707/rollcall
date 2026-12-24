@@ -523,6 +523,7 @@
     const pending = hadRoll && hadRoll.phase === 'pending';
     rollModal = null;
     settingsModal = null;
+    if (hadSettings) developerMode = false;
     if (modalRoot) modalRoot.innerHTML = '';
     document.body.classList.remove('modal-open');
     if (machine) {
@@ -1061,7 +1062,7 @@
   }
 
   function renderApp(options = {}) {
-    if (rollModal || settingsModal) closeModal({ fromNav: true, silent: true });
+    if (rollModal || (settingsModal && !options.keepSettings)) closeModal({ fromNav: true, silent: true });
     cleanupMachine();
     activeRoute = parseRoute(location.hash);
     updateNav(activeRoute);
@@ -1948,9 +1949,12 @@
     const kicker = isPending ? '抓中扭蛋 · 请起立' : phase === 'correct' ? '回答正确' : '回答错误';
     const nameLen = Array.from(student.name).length;
     const longCls = nameLen > 8 ? ' roll-title--xlong' : nameLen > 4 ? ' roll-title--long' : '';
-    const sub = isPending ? '请起立回答 · 老师来判定' : phase === 'correct' ? '星星 +1' : '不扣分，下次再来';
     const studentSkinSet = studentSkin(student.id);
-    const capsuleHtml = `<div class="roll-capsule roll-capsule--${phase}">${capsuleMarkup(roll.capsuleKey, 'roll-' + roll.capsuleKey, studentSkinSet ? studentSkinSet.setId : '')}</div>`;
+    const hasStudentSkin = !!studentSkinSet;
+    const sub = isPending
+      ? (hasStudentSkin ? '已显示圣诞套装 · 请起立回答 · 老师来判定' : '请起立回答 · 老师来判定')
+      : phase === 'correct' ? '星星 +1' : '不扣分，下次再来';
+    const capsuleHtml = `<div class="roll-capsule roll-capsule--${phase}${hasStudentSkin ? ' is-skinned' : ''}">${capsuleMarkup(roll.capsuleKey, 'roll-' + roll.capsuleKey, studentSkinSet ? studentSkinSet.setId : '')}${hasStudentSkin ? '<span class="roll-skin-badge">圣诞套装</span>' : ''}</div>`;
     const avatarHtml = isPending ? '' : `<span class="roll-avatar theme-${student.theme}">${esc(initialOf(student.name))}</span>`;
     const actionsHtml = isPending
       ? `<button type="button" class="btn btn--primary btn--wide" data-action="judge-correct">${icon('check')} 回答正确</button>
@@ -2106,21 +2110,30 @@
     </div>`;
   }
 
-  function settingsModalHtml() {
+  function developerPanelHtml() {
     const devStudent = getStudent(developerStudentId || (state.students[0] && state.students[0].id));
+    if (!devStudent) return '';
     const skinSetId = Object.keys(SKIN_SETS)[0] || 'xmas';
-    const skinOwned = !!(devStudent && state.skins && state.skins[devStudent.id]);
-    const devPanel = developerMode && devStudent ? `<section class="dev-mode-modal" aria-label="开发者模式">
-      <div class="dev-toolbar"><span>开发者模式</span><small>仅用于课堂演示调试</small></div>
+    const skinOwned = !!state.skins[devStudent.id];
+    return `<section class="dev-panel" aria-labelledby="devTitle">
+      <div class="dev-toolbar">
+        <h3 id="devTitle">开发者模式</h3>
+        <button type="button" class="btn btn--ghost btn--small" data-action="close-developer">关闭</button>
+      </div>
       <div class="dev-student-row">
-        <label for="devStudentSelect">选择同学</label>
-        <select id="devStudentSelect">${state.students.map((s) => `<option value="${esc(s.id)}" ${s.id === devStudent.id ? 'selected' : ''}>${esc(s.name)}</option>`).join('')}</select>
-        <label for="devPointsInput">积分数</label>
-        <input class="dev-points-input" type="number" id="devPointsInput" min="0" step="1" value="${devStudent.points}" aria-label="积分数">
+        <label class="dev-field">选择同学
+          <select id="devStudentSelect">${state.students.map((s) => `<option value="${esc(s.id)}" ${s.id === devStudent.id ? 'selected' : ''}>${esc(s.name)}</option>`).join('')}</select>
+        </label>
+        <label class="dev-field">积分数
+          <input class="dev-points-input" type="number" id="devPointsInput" min="0" step="1" value="${devStudent.points}">
+        </label>
         <label class="dev-skin-toggle"><input type="checkbox" id="devSkinInput" ${skinOwned ? 'checked' : ''}>拥有皮肤（${esc((SKIN_SETS[skinSetId] && SKIN_SETS[skinSetId].name) || skinSetId)}）</label>
         <button type="button" class="btn btn--primary btn--small" data-action="save-dev-student">保存修改</button>
       </div>
-    </section>` : '';
+    </section>`;
+  }
+
+  function settingsModalHtml() {
     return `<div class="modal-overlay settings-overlay">
       <div class="modal settings-modal" role="dialog" aria-modal="true" aria-labelledby="settingsTitle" tabindex="-1">
         <div class="modal-head">
@@ -2132,7 +2145,7 @@
             <span>班级名称</span>
             <input type="text" id="classNameInput" maxlength="16" value="${esc(state.className)}" autocomplete="off">
           </label>
-          ${devPanel}
+          <div id="devPanelSlot" hidden></div>
           <label class="field">
             <span class="field-label-row"><span>学生名单</span><span id="rosterCount" class="field-counter">${rosterCount()} / ${STUDENT_COUNT}</span></span>
             <textarea id="rosterInput" rows="9" spellcheck="false">${esc(state.students.map((s) => s.name).join('\n'))}</textarea>
@@ -2160,11 +2173,19 @@
     }
     developerMode = true;
     developerStudentId = developerStudentId || (state.students[0] && state.students[0].id);
-    if (settingsModal) {
-      modalRoot.innerHTML = settingsModalHtml();
-      focusElement($('#devStudentSelect'));
-    }
+    const panel = $('#devPanelSlot');
+    panel.innerHTML = developerPanelHtml();
+    panel.hidden = false;
+    $('#devStudentSelect')?.focus();
     showToast('开发者模式已开启', { tone: 'success', icon: 'check' });
+  }
+
+  function closeDeveloperMode() {
+    developerMode = false;
+    const panel = $('#devPanelSlot');
+    panel.hidden = true;
+    panel.replaceChildren();
+    $('#settingsTitle')?.focus();
   }
 
   function saveDevStudent() {
@@ -2181,8 +2202,9 @@
     else if (state.skins) delete state.skins[student.id];
     developerStudentId = student.id;
     saveState();
-    renderApp({ keepScroll: true });
-    if (settingsModal) { modalRoot.innerHTML = settingsModalHtml(); document.body.classList.add('modal-open'); }
+    pointsInput.value = points;
+    if (activeRoute.name === 'claw') syncHeaderStats();
+    else renderApp({ keepScroll: true, keepSettings: true });
     showToast('开发者修改已保存', { tone: 'success', icon: 'check' });
   }
 
@@ -2332,6 +2354,9 @@
 
   function handleAction(action, el) {
     switch (action) {
+      case 'close-developer':
+        closeDeveloperMode();
+        break;
       case 'save-dev-student':
         saveDevStudent();
         break;
@@ -2407,7 +2432,7 @@
       }
       const actionEl = event.target.closest ? event.target.closest('[data-action]') : null;
       const titleEl = event.target.closest ? event.target.closest('#settingsTitle') : null;
-      if (titleEl) {
+      if (titleEl && !developerMode) {
         settingsTitleClicks += 1;
         window.clearTimeout(settingsTitleTimer);
         settingsTitleTimer = window.setTimeout(() => { settingsTitleClicks = 0; }, 1200);
@@ -2420,6 +2445,15 @@
       if (actionEl.disabled) return;
       event.preventDefault();
       handleAction(actionEl.dataset.action, actionEl);
+    });
+
+    document.addEventListener('change', (event) => {
+      if (event.target.id !== 'devStudentSelect' || !developerMode) return;
+      const student = getStudent(event.target.value);
+      if (!student) return;
+      developerStudentId = student.id;
+      $('#devPointsInput').value = student.points;
+      $('#devSkinInput').checked = !!state.skins[student.id];
     });
 
     document.addEventListener('input', (event) => {
