@@ -661,7 +661,7 @@
     ].map((s) => `<span class="bg-star ${s.cls}">${icon(s.icon)}</span>`).join('');
     return `<section class="claw-page" aria-label="星斗抓抓机">
       <div class="claw-cabinet">
-        <div class="claw-scene" id="clawScene" data-drop="ready" role="group" tabindex="-1" aria-label="扭蛋机台：拖动玻璃或按方向键移动抓爪，按空格或点击下爪抓取">
+        <div class="claw-scene" id="clawScene" data-drop="ready" role="group" tabindex="-1" aria-label="扭蛋机台：拖动玻璃或按方向键移动抓爪，按空格或点击下爪抓取" aria-keyshortcuts="ArrowLeft ArrowRight Space">
           <div class="claw-backdrop" aria-hidden="true">
             ${glassLightsHtml()}
             <div class="wall-sign"><b>抓中扭蛋</b><i>就是点名</i></div>
@@ -2372,6 +2372,7 @@
       event.preventDefault();
       machine.hold = Number(btn.dataset.clawMove) || 0;
       machine.holdId = event.pointerId;
+      btn.classList.add('is-held');
       try { btn.setPointerCapture(event.pointerId); } catch (err) { /* ignore */ }
     });
 
@@ -2380,6 +2381,7 @@
       if (event && machine.holdId != null && event.pointerId != null && event.pointerId !== machine.holdId) return;
       machine.hold = 0;
       machine.holdId = null;
+      $$('.claw-key.is-held').forEach((el) => el.classList.remove('is-held'));
     };
     window.addEventListener('pointerup', releaseHold);
     window.addEventListener('pointercancel', releaseHold);
@@ -2434,6 +2436,7 @@
       machine.keys.clear();
       machine.hold = 0;
       machine.holdId = null;
+      $$('.claw-key.is-held').forEach((el) => el.classList.remove('is-held'));
       machine.dragging = false;
       machine.dragId = null;
     });

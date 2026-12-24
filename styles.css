@@ -61,6 +61,16 @@ body {
   text-rendering: optimizeLegibility;
 }
 
+/* A quick paper-card arrival adds polish without delaying first interaction. */
+.app-main > .wrap {
+  animation: paper-arrive 0.32s cubic-bezier(0.2, 0.75, 0.25, 1) both;
+}
+
+@keyframes paper-arrive {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
 body.modal-open {
   overflow: hidden;
 }
@@ -89,6 +99,10 @@ button, input, textarea {
 
 button {
   cursor: pointer;
+}
+
+button, [role="button"], .nav-link, .back-link, .round-link {
+  touch-action: manipulation;
 }
 
 svg {
@@ -171,7 +185,7 @@ svg {
   align-items: center;
   justify-content: center;
   gap: 7px;
-  min-height: 42px;
+  min-height: 44px;
   padding: 0 18px;
   border: 2px solid var(--ink);
   border-radius: 10px;
@@ -259,7 +273,7 @@ svg {
 }
 
 .btn--small {
-  min-height: 36px;
+  min-height: 40px;
   padding: 0 14px;
   font-size: 13.5px;
   border-radius: 8px;
@@ -407,6 +421,16 @@ svg {
 
 .nav-link:focus-visible {
   outline-color: var(--ink);
+}
+
+.nav-link:focus-visible,
+.tool-btn:focus-visible,
+.back-link:focus-visible,
+.round-link:focus-visible,
+.search-clear:focus-visible,
+.sort-btn:focus-visible {
+  outline-width: 3px;
+  outline-offset: 3px;
 }
 
 .header-tools {
@@ -760,8 +784,8 @@ svg {
 }
 
 .search-clear {
-  width: 30px;
-  height: 30px;
+  width: 40px;
+  height: 40px;
   display: grid;
   place-items: center;
   flex: none;
@@ -792,7 +816,7 @@ svg {
 }
 
 .sort-btn {
-  height: 36px;
+  min-height: 40px;
   padding: 0 14px;
   border: 0;
   border-radius: 8px;
@@ -1741,6 +1765,7 @@ svg {
   align-items: center;
   gap: 7px;
   min-width: 0;
+  min-height: 40px;
   padding: 5px 8px 5px 6px;
   background: var(--paper-hi);
   border: 2px solid transparent;
@@ -1873,6 +1898,7 @@ svg {
 .shop-capsule {
   position: relative;
   aspect-ratio: 1;
+  min-height: 44px;
   display: grid;
   place-items: center;
   padding: 3px;
@@ -2914,7 +2940,8 @@ svg {
   .nav-link {
     font-size: 13.5px;
     gap: 4px;
-    height: 38px;
+    min-height: 40px;
+    height: 40px;
   }
 
   .nav-link .icon {

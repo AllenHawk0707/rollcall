@@ -5,6 +5,12 @@
 
 .claw-page {
   position: relative;
+  animation: machine-arrive 0.32s cubic-bezier(0.2, 0.75, 0.25, 1) both;
+}
+
+@keyframes machine-arrive {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
 }
 
 .claw-cabinet {
@@ -607,7 +613,8 @@
   justify-content: center;
   gap: 6px;
   min-width: 48px;
-  height: 44px;
+  min-height: 48px;
+  height: 48px;
   padding: 0 11px;
   background: var(--cream);
   border: 2px solid var(--ink);
@@ -639,6 +646,12 @@
   box-shadow: 0 1px 0 rgba(0, 0, 0, 0.45);
 }
 
+/* Keep the press feedback visible while a touch/pen is held. */
+.claw-key.is-held {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 rgba(0, 0, 0, 0.45);
+}
+
 .claw-key:focus-visible {
   outline-color: var(--cream);
   outline-offset: 3px;
@@ -663,13 +676,19 @@
   box-shadow: 0 1px 0 var(--red-deep);
 }
 
+.claw-key--drop.is-held {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 var(--red-deep);
+}
+
 .console-refill {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 6px;
   flex: none;
-  height: 42px;
+  min-height: 48px;
+  height: 48px;
   padding: 0 13px;
   background: transparent;
   border: 2px solid rgba(255, 248, 230, 0.5);
@@ -771,7 +790,8 @@
   }
 
   .claw-key {
-    height: 46px;
+    min-height: 48px;
+    height: 48px;
   }
 
   .claw-key--drop {
@@ -781,7 +801,8 @@
   }
 
   .console-refill {
-    height: 46px;
+    min-height: 48px;
+    height: 48px;
     padding: 0 11px;
   }
 }
@@ -819,6 +840,10 @@
 /* ---------- 减少动态 ---------- */
 
 @media (prefers-reduced-motion: reduce) {
+  .claw-page {
+    animation: none !important;
+  }
+
   .glass-bulb,
   .glass-bulb-glow,
   .claw-spot-cone,
