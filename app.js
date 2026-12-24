@@ -1186,7 +1186,7 @@
     const meta = CAPSULES[key];
     if (!meta) return null;
     const node = document.createElement('span');
-    const skin = skinOf(key);
+    const skin = m.poolSkinId ? { setId: m.poolSkinId } : skinOf(key);
     node.className = 'pile-capsule';
     node.style.width = ((m.r * 2) / CAPSULE_FILL).toFixed(1) + 'px';
     node.dataset.key = key;
@@ -1508,6 +1508,9 @@
       drop: null,
       abort: new AbortController()
     };
+    const poolStudent = getStudent(pickNextStudent()?.id);
+    m.pendingStudentId = poolStudent ? poolStudent.id : null;
+    m.poolSkinId = poolStudent ? (studentSkin(poolStudent.id)?.setId || '') : '';
     m.minX = m.bounds.left + r + 10;
     m.maxX = m.bounds.right - r - 10;
     m.clawX = clampValue(m.clawX, m.minX, m.maxX);
@@ -1520,6 +1523,15 @@
     renderMachine();
     m.lastTs = performance.now();
     m.raf = requestAnimationFrame(machineTick);
+  }
+
+  function resetCapsulePool() {
+    if (!machine || machine.dead) return;
+    const poolStudent = pickNextStudent();
+    machine.pendingStudentId = poolStudent ? poolStudent.id : null;
+    machine.poolSkinId = poolStudent ? (studentSkin(poolStudent.id)?.setId || '') : '';
+    initPile(buildPileKeys(currentCast(), machine.pileSize), { instant: true });
+    renderMachine();
   }
 
   function bindMachine(m) {
@@ -1585,6 +1597,7 @@
     if (rollModal || settingsModal || activeRoute.name !== 'claw') return;
     if (Date.now() - lastJudgeAt < 380) return;
     m.busy = true;
+    const pendingStudentId = m.pendingStudentId || pickNextStudent()?.id || null;
     m.hold = 0;
     m.keys.clear();
     m.dragging = false;
@@ -1618,7 +1631,7 @@
         if (page) page.classList.remove('is-busy');
         m.scene.removeAttribute('aria-busy');
         resetClawState(true);
-        openRollCall({ trigger: $('#dropClawBtn', appEl), source: 'claw', capsuleKey: gotKey });
+        openRollCall({ studentId: pendingStudentId, trigger: $('#dropClawBtn', appEl), source: 'claw', capsuleKey: gotKey });
       } else {
         m.busy = false;
         if (page) page.classList.remove('is-busy');
@@ -1671,7 +1684,7 @@
         focusElement($('#dropClawBtn', appEl));
         return;
       }
-      openRollCall({ trigger: $('#dropClawBtn', appEl), source: 'claw', capsuleKey: gotKey });
+       openRollCall({ studentId: pendingStudentId, trigger: $('#dropClawBtn', appEl), source: 'claw', capsuleKey: gotKey });
     });
   }
 
@@ -1952,7 +1965,7 @@
     const studentSkinSet = studentSkin(student.id);
     const hasStudentSkin = !!studentSkinSet;
     const sub = isPending
-      ? (hasStudentSkin ? '已显示圣诞套装 · 请起立回答 · 老师来判定' : '请起立回答 · 老师来判定')
+      ? '老师来判定'
       : phase === 'correct' ? '星星 +1' : '不扣分，下次再来';
     const capsuleHtml = `<div class="roll-capsule roll-capsule--${phase}${hasStudentSkin ? ' is-skinned' : ''}">${capsuleMarkup(roll.capsuleKey, 'roll-' + roll.capsuleKey, studentSkinSet ? studentSkinSet.setId : '')}${hasStudentSkin ? '<span class="roll-skin-badge">圣诞套装</span>' : ''}</div>`;
     const avatarHtml = isPending ? '' : `<span class="roll-avatar theme-${student.theme}">${esc(initialOf(student.name))}</span>`;
@@ -1994,6 +2007,7 @@
     lastJudgeAt = Date.now();
     saveState();
     closeModal({ silent: true });
+    resetCapsulePool();
     syncHeaderStats();
     focusElement($('#dropClawBtn', appEl));
     if (verdict === 'correct') {
