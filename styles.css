@@ -2573,6 +2573,130 @@ svg {
   height: 13px;
 }
 
+/* ---------- 视觉收尾：纸张纹理与小装饰 ---------- */
+.student-card,
+.player-card,
+.history-panel,
+.skin-card {
+  background-image:
+    radial-gradient(circle at 12% 10%, rgba(255, 255, 255, 0.72) 0 2px, transparent 2.8px),
+    linear-gradient(135deg, rgba(255, 255, 255, 0.28), transparent 42%);
+  background-size: 26px 26px, 100% 100%;
+}
+
+.student-card::before,
+.player-card::before,
+.history-panel::before,
+.skin-card::before {
+  content: "";
+  position: absolute;
+  width: 42px;
+  height: 10px;
+  top: 10px;
+  right: -12px;
+  background: rgba(217, 154, 43, 0.38);
+  border: 1px solid rgba(35, 40, 35, 0.28);
+  transform: rotate(34deg);
+  pointer-events: none;
+}
+
+.student-card::after {
+  content: "✦";
+  position: absolute;
+  right: 14px;
+  bottom: 12px;
+  color: var(--theme);
+  font-size: 15px;
+  line-height: 1;
+  opacity: 0.5;
+  transform: rotate(-12deg);
+  pointer-events: none;
+}
+
+.student-card.is-podium {
+  border-color: var(--theme);
+  box-shadow: 4px 4px 0 var(--theme);
+}
+
+.student-card.is-podium .card-avatar {
+  box-shadow: 2px 2px 0 var(--theme);
+}
+
+.player-card {
+  box-shadow: 5px 5px 0 var(--theme);
+}
+
+.player-card::before {
+  top: 13px;
+  right: -10px;
+  background: rgba(255, 248, 230, 0.55);
+}
+
+.player-stars {
+  padding: 8px 14px 7px;
+  background: linear-gradient(90deg, transparent, var(--mustard-soft), transparent);
+  border-top: 1px solid rgba(35, 40, 35, 0.16);
+  border-bottom: 1px solid rgba(35, 40, 35, 0.16);
+}
+
+.history-panel {
+  position: relative;
+  box-shadow: 5px 5px 0 var(--ink);
+}
+
+.history-panel::before,
+.skin-card::before {
+  background: rgba(31, 95, 88, 0.24);
+}
+
+.skin-card {
+  position: relative;
+  box-shadow: 4px 4px 0 var(--ink);
+  transition: transform 0.16s ease, box-shadow 0.16s ease;
+}
+
+.skin-card:hover {
+  transform: translate(-2px, -2px) rotate(-0.35deg);
+  box-shadow: 6px 6px 0 var(--ink);
+}
+
+.main-nav {
+  background: linear-gradient(180deg, var(--paper-hi), #eee2c8);
+}
+
+.nav-link.is-active::after {
+  content: "";
+  position: absolute;
+  bottom: 3px;
+  width: 18px;
+  height: 3px;
+  border-radius: 999px;
+  background: var(--cream);
+}
+
+.nav-link {
+  position: relative;
+}
+
+.toast {
+  border-radius: 14px;
+  box-shadow: 0 5px 0 rgba(35, 40, 35, 0.42), 0 10px 24px rgba(35, 40, 35, 0.16);
+  background-image: linear-gradient(135deg, rgba(255, 255, 255, 0.12), transparent 48%);
+}
+
+.toast--success::before,
+.toast--warn::before {
+  content: "";
+  width: 5px;
+  align-self: stretch;
+  margin: -10px 2px -10px -15px;
+  background: var(--mustard);
+}
+
+.toast--warn::before {
+  background: var(--mustard-soft);
+}
+
 /* ---------- 彩纸屑 ---------- */
 
 .confetti-canvas {
@@ -2619,6 +2743,7 @@ svg {
 @media (max-width: 880px) {
   .shop-grid {
     grid-template-columns: 1fr;
+    min-width: 0;
   }
 
   .skin-card {
@@ -2637,6 +2762,7 @@ svg {
 
   .profile-grid {
     grid-template-columns: 1fr;
+    min-width: 0;
   }
 
   .player-card {
@@ -2647,6 +2773,11 @@ svg {
 }
 
 @media (max-width: 760px) {
+  /* Keep compact headers/cards inside the viewport on narrow phones. */
+  body {
+    overflow-x: hidden;
+  }
+
   .header-inner {
     min-height: 0;
     padding: 10px 0 9px;
@@ -2659,10 +2790,13 @@ svg {
     order: 3;
     width: 100%;
     margin-left: 0;
+    min-width: 0;
+    overflow: hidden;
   }
 
   .nav-link {
     flex: 1;
+    min-width: 0;
     padding: 0 8px;
   }
 
@@ -2700,6 +2834,7 @@ svg {
   .wrap,
   .footer-inner {
     width: min(100% - 28px, 1280px);
+    max-width: 100%;
   }
 
   .app-main {
@@ -2712,6 +2847,7 @@ svg {
 
   .page-head h1 {
     font-size: 31px;
+    overflow-wrap: anywhere;
   }
 
   .board-tools {
@@ -2725,10 +2861,13 @@ svg {
 
   .sort-switch {
     flex: 1;
+    min-width: 0;
   }
 
   .sort-btn {
     flex: 1;
+    min-width: 0;
+    padding-inline: 8px;
   }
 
   .student-grid {
@@ -2796,6 +2935,10 @@ svg {
     padding: 0 16px 16px;
   }
 
+  .profile-bar {
+    flex-wrap: wrap;
+  }
+
   .player-card-strip {
     margin: 0 -16px 14px;
   }
@@ -2839,6 +2982,7 @@ svg {
 
   .shop-step {
     padding: 13px 12px 14px;
+    min-width: 0;
   }
 
   .shop-step h3 {
@@ -2862,6 +3006,10 @@ svg {
 
   .shop-summary > .btn {
     width: 100%;
+  }
+
+  .shop-summary {
+    min-width: 0;
   }
 
   .modal-overlay {
@@ -2942,6 +3090,7 @@ svg {
     gap: 4px;
     min-height: 40px;
     height: 40px;
+    padding-inline: 5px;
   }
 
   .nav-link .icon {

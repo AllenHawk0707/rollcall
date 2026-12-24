@@ -491,6 +491,7 @@
     if (options.replace) toastRoot.innerHTML = '';
     const toast = document.createElement('div');
     toast.className = 'toast toast--' + tone + (action ? ' toast--action' : '');
+    toast.setAttribute('role', tone === 'warn' ? 'alert' : 'status');
     const actionHtml = action
       ? '<button type="button" class="toast-action" data-action="' + esc(action.action) + '">' + icon(action.icon || 'undo') + '<span>' + esc(action.label || '撤销') + '</span></button>'
       : '';
@@ -833,8 +834,8 @@
           </div>
         </div>
       </header>
-      <p id="studentCount" class="list-count">${studentCountText(filteredStudents().length)}</p>
-      <div id="studentGrid" class="student-grid">${studentGridInnerHtml()}</div>
+      <p id="studentCount" class="list-count" role="status" aria-live="polite" aria-atomic="true">${studentCountText(filteredStudents().length)}</p>
+      <div id="studentGrid" class="student-grid" aria-live="polite" aria-relevant="additions removals">${studentGridInnerHtml()}</div>
     </section>`;
   }
 
@@ -1035,7 +1036,7 @@
         <div class="shop-steps">
           <section class="shop-step">
             <h3><span class="step-no">1</span>谁来兑换<small>${eligible} 位同学够星</small></h3>
-            <div class="shop-students">${studentsHtml}</div>
+            <div class="shop-students" role="group" aria-label="选择兑换同学">${studentsHtml}</div>
           </section>
           <section class="shop-step">
             <h3><span class="step-no">2</span>确认装扮对象<small>装扮属于选中的同学，不对应具体花色</small></h3>
@@ -1077,6 +1078,8 @@
     else html = clawViewHtml();
 
     appEl.innerHTML = `<div class="wrap">${html}</div>`;
+    if (!keepScroll && document.activeElement === appEl) {
+    }
     document.title = routeTitle(activeRoute);
     syncHeaderStats();
     if (activeRoute.name === 'claw') initMachine();
@@ -1532,7 +1535,7 @@
       m.dragId = event.pointerId;
       m.clawX = m.dragX;
       try { scene.setPointerCapture(event.pointerId); } catch (err) { /* ignore */ }
-      try { scene.focus({ preventScroll: true }); } catch (err) { /* ignore */ }
+      // Preserve the focused control while dragging with pointer/touch.
       event.preventDefault();
     }, { signal });
     scene.addEventListener('pointermove', (event) => {
