@@ -42,7 +42,7 @@
   let pointsUi = { query: '', sort: 'roster' };
   let shopUi = { studentId: null, key: null };
   let activeRoute = { name: 'claw', id: null };
-  let rollModal = null;      // { studentId, eventIds, trigger, source, capsuleKey, phase }
+  let rollModal = null;      // { studentId, eventIds, trigger, capsule, phase }
   let settingsModal = null;  // { trigger, confirm, section }
   let developerMode = false;
   let developerStudentId = null;
@@ -544,7 +544,7 @@
           }
         }
       }
-      if (!options.fromNav) returnCapsule(hadRoll.capsuleKey);
+      if (!options.fromNav && !options.skipReturn) returnCapsule(hadRoll.capsule);
       if (options.fromNav || options.silent) return;
       if (hadRoll.trigger && hadRoll.trigger.isConnected) focusElement(hadRoll.trigger);
       else focusElement($('#dropClawBtn', appEl));
@@ -624,10 +624,9 @@
     return cast.keys.filter((key) => CAPSULES[key]);
   }
 
-  function capsuleMarkup(key, uid, skinId) {
+  function capsuleMarkup(key, uid, skinId = '') {
     const meta = CAPSULES[key] || DATA.capsuleMeta[Object.keys(CAPSULES)[0]] || {};
-    const set = skinId === undefined ? skinOf(key) : (skinId ? { setId: skinId } : null);
-    return `<span class="gacha-art${set ? ' gacha-art--skinned' : ''}" aria-hidden="true">${gachaSvg(meta, uid || key, set ? set.setId : '')}</span>`;
+    return `<span class="gacha-art${skinId ? ' gacha-art--skinned' : ''}" aria-hidden="true">${gachaSvg(meta, uid || key, skinId)}</span>`;
   }
 
   function glassLightsHtml() {
@@ -920,10 +919,6 @@
   }
 
   // ---------- 皮肤：装扮查询与兑换 ----------
-  function skinOf(key) {
-    return null;
-  }
-
   function ownedSkins(studentId) {
     const id = String(studentId);
     return state.skins && state.skins[id] ? [id] : [];
@@ -1118,22 +1113,31 @@
   const DROP_QUIET_SPEED = 62; // 全场速度低于它并持续一小会儿，就算落稳了
   const DROP_QUIET_MS = 180;
   const DROP_MAX_MS = 4200; // 兜底：无论如何不让操作等超过这个时间
+  const SHUFFLE_MAX_MS = 1250;
   let machine = null;
   let lastJudgedRoll = null;
   let lastJudgeAt = 0;
-  let clawCastIndex = 0;
   let eventSeq = 0;
 
   function clampValue(value, lo, hi) {
     return Math.max(lo, Math.min(hi, value));
   }
 
-  function pickNextStudent() {
+  function eligibleStudents() {
     const called = calledTodaySet();
     const pool = state.students.filter((s) => !called.has(s.id));
-    const source = pool.length ? pool : state.students;
-    if (!source.length) return null;
-    return source[Math.floor(Math.random() * source.length)];
+    return pool.length ? pool : state.students;
+  }
+
+  function randomItem(list) {
+    return list[Math.floor(Math.random() * list.length)];
+  }
+
+  function studentForCapsule(capsule) {
+    if (capsule.studentId) return getStudent(capsule.studentId);
+    const eligible = eligibleStudents();
+    const plain = eligible.filter((student) => !studentSkin(student.id));
+    return randomItem(plain.length ? plain : eligible);
   }
 
   function cleanupMachine() {
@@ -1149,16 +1153,18 @@
     m.holding = null;
   }
 
-  function buildPileKeys(cast, size) {
+  function buildPileCapsules(cast, size) {
     const keys = castKeys(cast);
-    const list = [];
-    const count = size || PILE_SIZE;
-    for (let i = 0; i < count; i++) list.push(keys[i % keys.length]);
-    for (let i = list.length - 1; i > 0; i--) {
+    for (let i = keys.length - 1; i > 0; i--) {
       const j = Math.floor(Math.random() * (i + 1));
-      const tmp = list[i]; list[i] = list[j]; list[j] = tmp;
+      [keys[i], keys[j]] = [keys[j], keys[i]];
     }
-    return list;
+    // 每池最多一颗装扮蛋，随这颗蛋保存归属直到开卡或退回。
+    const owner = randomItem(eligibleStudents().filter((student) => studentSkin(student.id)));
+    const dressedIndex = owner ? Math.floor(Math.random() * size) : -1;
+    return Array.from({ length: size }, (_, i) => i === dressedIndex
+      ? { key: keys[i % keys.length], studentId: owner.id, skinId: studentSkin(owner.id).setId }
+      : { key: keys[i % keys.length], studentId: null, skinId: '' });
   }
 
   // 3D 球堆：x 横向，y 离地高度（向上为正），z 景深（0 = 靠后玻璃，D = 靠前玻璃）。
@@ -1180,20 +1186,20 @@
     return (depthFloorScreen(z, m) + m.r * 2.2) / depthScale(z, m);
   }
 
-  function spawnBody(key, x, y, z, vx, vy, vz) {
+  function spawnBody(capsule, x, y, z, vx, vy, vz) {
     const m = machine;
     if (!m) return null;
+    const { key, skinId } = capsule;
     const meta = CAPSULES[key];
     if (!meta) return null;
     const node = document.createElement('span');
-    const skin = m.poolSkinId ? { setId: m.poolSkinId } : skinOf(key);
     node.className = 'pile-capsule';
     node.style.width = ((m.r * 2) / CAPSULE_FILL).toFixed(1) + 'px';
     node.dataset.key = key;
-    node.innerHTML = gachaSvg(meta, 'pile-' + (++eventSeq) + '-' + key, skin ? skin.setId : '');
+    node.innerHTML = gachaSvg(meta, 'pile-' + (++eventSeq) + '-' + key, skinId);
     m.field.appendChild(node);
     const body = {
-      key, node,
+      capsule, node,
       x, y, z,
       vx: vx == null ? 0 : vx,
       vy: vy == null ? 0 : vy,
@@ -1247,11 +1253,12 @@
     m.scene.dataset.drop = on ? 'dropping' : 'ready';
   }
 
-  function initPile(keys, options = {}) {
+  function initPile(capsules, options = {}) {
     const m = machine;
     if (!m) return;
     m.bodies = [];
     m.dropIn = null;
+    m.sparkPendingUntil = 0;
     m.field.innerHTML = '';
     const r = m.r;
     const xMin = m.bounds.left + r;
@@ -1260,17 +1267,17 @@
     const cols = Math.max(3, Math.min(11, Math.round(span / (r * 1.9))));
     const zLo = m.D * 0.08;
     const zHi = m.D * 0.92;
-    const plan = keys.map((key, i) => {
+    const plan = capsules.map((capsule, i) => {
       const col = i % cols;
       const jitterX = (Math.random() - 0.5) * r * 0.86;
       const x = clampValue(xMin + ((col + 0.5) / cols) * span + jitterX, xMin, xMax);
       const z = clampValue(zLo + Math.random() * (zHi - zLo), 0, m.D);
-      return { key, x, z };
+      return { capsule, x, z };
     });
     if (options.instant || reducedMotion) {
       plan.forEach((p, i) => {
         const y = topSpawnY(m, p.z) + (i % 6) * r * 1.05 + Math.random() * r * 1.8;
-        spawnBody(p.key, p.x, y, p.z, (Math.random() - 0.5) * 80, 0, (Math.random() - 0.5) * 46);
+        spawnBody(p.capsule, p.x, y, p.z, (Math.random() - 0.5) * 80, 0, (Math.random() - 0.5) * 46);
       });
       for (let i = 0; i < 190; i++) stepPhysics(1 / 60);
       freezePile();
@@ -1280,16 +1287,16 @@
     // 开场/换批：先定好每一颗的相对出场时刻；等第一帧真正画出机台后再起算，
     // 这样即使首屏渲染较慢，也总能看到扭蛋逐颗从机台上沿落下，而不是一口气全砸出来。
     const queue = plan.map((p, i) => ({
-      key: p.key,
+      capsule: p.capsule,
       x: p.x,
       z: p.z,
       y: (depthFloorScreen(p.z, m) + m.r * (0.55 + Math.random() * 0.5)) / depthScale(p.z, m),
       vx: (Math.random() - 0.5) * 90,
       vy: -(70 + Math.random() * 85),
       vz: (Math.random() - 0.5) * 44,
-      at: DROP_LEAD_MS + i * DROP_STAGGER_MS + Math.random() * DROP_JITTER_MS
+      at: (options.fast ? 20 : DROP_LEAD_MS) + i * DROP_STAGGER_MS + Math.random() * DROP_JITTER_MS
     })).sort((a, b) => a.at - b.at);
-    m.dropIn = { queue, startedAt: 0, quietMs: 0, active: true };
+    m.dropIn = { queue, startedAt: 0, quietMs: 0, active: true, maxMs: options.fast ? SHUFFLE_MAX_MS : DROP_MAX_MS };
     setDropBusy(m, true);
   }
 
@@ -1313,13 +1320,13 @@
     }
     while (d.queue.length && d.queue[0].at <= now) {
       const e = d.queue.shift();
-      spawnBody(e.key, e.x, e.y, e.z, e.vx, e.vy, e.vz);
+      spawnBody(e.capsule, e.x, e.y, e.z, e.vx, e.vy, e.vz);
     }
     if (d.queue.length) { d.quietMs = 0; return; }
     if (maxBodySpeed(m) < DROP_QUIET_SPEED) d.quietMs += dt * 1000;
     else d.quietMs = 0;
     if (d.quietMs >= DROP_QUIET_MS) finishDropIn(m);
-    else if (now - d.startedAt > DROP_MAX_MS) finishDropIn(m, { quiet: false });
+    else if (now - d.startedAt > d.maxMs) finishDropIn(m, { quiet: false });
   }
 
   function finishDropIn(m, options = {}) {
@@ -1368,7 +1375,7 @@
     node.className = 'impact-fx' + (power > 0.72 ? ' is-strong' : '');
     node.style.left = body.x.toFixed(1) + 'px';
     node.style.top = top.toFixed(1) + 'px';
-    node.style.setProperty('--fx-color', impactColorFor(CAPSULES[body.key] || {}));
+    node.style.setProperty('--fx-color', impactColorFor(CAPSULES[body.capsule.key] || {}));
     node.style.setProperty('--fx-w', ((48 + power * 28) * (0.82 + 0.18 * s)).toFixed(1) + 'px');
     m.field.appendChild(node);
     machineLater(760, () => node.remove());
@@ -1442,13 +1449,13 @@
     }
   }
 
-  function renderHolding(key) {
+  function renderHolding(capsule) {
     const m = machine;
     if (!m) return;
     const hold = $('[data-claw-holding]', m.rail);
     if (!hold) return;
-    const skin = skinOf(key);
-    hold.innerHTML = gachaSvg(CAPSULES[key] || {}, 'hold-' + key, skin ? skin.setId : '');
+    const { key, skinId } = capsule;
+    hold.innerHTML = gachaSvg(CAPSULES[key], 'hold-' + key, skinId);
   }
 
   function machineLater(ms, fn) {
@@ -1505,19 +1512,15 @@
       lastFxAt: 0,
       lastTs: 0,
       raf: 0,
-      drop: null,
       abort: new AbortController()
     };
-    const poolStudent = getStudent(pickNextStudent()?.id);
-    m.pendingStudentId = poolStudent ? poolStudent.id : null;
-    m.poolSkinId = poolStudent ? (studentSkin(poolStudent.id)?.setId || '') : '';
     m.minX = m.bounds.left + r + 10;
     m.maxX = m.bounds.right - r - 10;
     m.clawX = clampValue(m.clawX, m.minX, m.maxX);
     m.dragX = m.clawX;
     machine = m;
     scene.style.setProperty('--claw-w', clawW + 'px');
-    initPile(buildPileKeys(currentCast(), pileSize), { instant: !!options.instant });
+    initPile(buildPileCapsules(currentCast(), pileSize), options);
     updateCastKicker();
     bindMachine(m);
     renderMachine();
@@ -1525,12 +1528,9 @@
     m.raf = requestAnimationFrame(machineTick);
   }
 
-  function resetCapsulePool() {
+  function resetCapsulePool(options = { instant: true }) {
     if (!machine || machine.dead) return;
-    const poolStudent = pickNextStudent();
-    machine.pendingStudentId = poolStudent ? poolStudent.id : null;
-    machine.poolSkinId = poolStudent ? (studentSkin(poolStudent.id)?.setId || '') : '';
-    initPile(buildPileKeys(currentCast(), machine.pileSize), { instant: true });
+    initPile(buildPileCapsules(currentCast(), machine.pileSize), options);
     renderMachine();
   }
 
@@ -1597,7 +1597,6 @@
     if (rollModal || settingsModal || activeRoute.name !== 'claw') return;
     if (Date.now() - lastJudgeAt < 380) return;
     m.busy = true;
-    const pendingStudentId = m.pendingStudentId || pickNextStudent()?.id || null;
     m.hold = 0;
     m.keys.clear();
     m.dragging = false;
@@ -1610,7 +1609,6 @@
     const dropY = targetScr
       ? clampValue(targetScr.y - m.grabOffset, 12, dropMax)
       : clampValue(m.H - 110 - m.grabOffset, 12, dropMax);
-    m.drop = { target, dropY, key: target ? target.key : null };
     resetClawState(true);
     if (target) {
       target.node.classList.add('is-target');
@@ -1626,12 +1624,11 @@
         if (idx >= 0) m.bodies.splice(idx, 1);
         target.node.remove();
         wakePile();
-        const gotKey = target.key;
         m.busy = false;
         if (page) page.classList.remove('is-busy');
         m.scene.removeAttribute('aria-busy');
         resetClawState(true);
-        openRollCall({ studentId: pendingStudentId, trigger: $('#dropClawBtn', appEl), source: 'claw', capsuleKey: gotKey });
+        openRollCall(target.capsule);
       } else {
         m.busy = false;
         if (page) page.classList.remove('is-busy');
@@ -1644,7 +1641,7 @@
 
     machineLater(450, () => {
       m.rail.classList.add('is-closed');
-      const t = m.drop && m.drop.target;
+      const t = target;
       if (!t) return;
       const idx = m.bodies.indexOf(t);
       if (idx >= 0) m.bodies.splice(idx, 1);
@@ -1662,8 +1659,8 @@
         b.vz += (dz / dist) * force * 0.5;
         b.vy += (1 - dist / radius) * 34 + (dy > 0 ? dy / dist : 0) * force * 0.22;
       });
-      m.holding = t.key;
-      renderHolding(t.key);
+      m.holding = t.capsule;
+      renderHolding(m.holding);
       m.rail.classList.add('is-holding');
     });
 
@@ -1674,30 +1671,28 @@
     });
 
     machineLater(1100, () => {
-      const gotKey = m.holding;
+      const capsule = m.holding;
       m.busy = false;
       resetClawState(true);
       if (page) page.classList.remove('is-busy');
       m.scene.removeAttribute('aria-busy');
-      if (!gotKey) {
+      if (!capsule) {
         showToast('抓空了，再挪一下爪', { tone: 'dark', icon: 'claw', duration: 2200 });
         focusElement($('#dropClawBtn', appEl));
         return;
       }
-       openRollCall({ studentId: pendingStudentId, trigger: $('#dropClawBtn', appEl), source: 'claw', capsuleKey: gotKey });
+      openRollCall(capsule);
     });
   }
 
-  function returnCapsule(key) {
+  function returnCapsule(capsule) {
     const m = machine;
     if (!m || !m.active || m.dead) return;
-    const keys = castKeys(currentCast());
-    const k = key && CAPSULES[key] ? key : keys[Math.floor(Math.random() * keys.length)];
     const minX = m.bounds.left + m.r + 2;
     const maxX = m.bounds.right - m.r - 2;
     const x = minX + Math.random() * Math.max(1, maxX - minX);
     const z = clampValue(m.D * (0.1 + Math.random() * 0.8), 0, m.D);
-    spawnBody(k, x, topSpawnY(m, z) + m.r * 0.4, z, (Math.random() - 0.5) * 70, 0, (Math.random() - 0.5) * 36);
+    spawnBody(capsule, x, topSpawnY(m, z) + m.r * 0.4, z, (Math.random() - 0.5) * 70, 0, (Math.random() - 0.5) * 36);
     wakePile();
   }
 
@@ -1922,25 +1917,25 @@
     m.raf = requestAnimationFrame(machineTick);
   }
 
-  function openRollCall(options = {}) {
+  function openRollCall(capsule) {
     if (rollModal) return;
     if (Date.now() - lastJudgeAt < 380) return;
-    const student = getStudent(options.studentId) || pickNextStudent();
-    if (!student) return;
-    const keys = castKeys(currentCast());
-    const key = options.capsuleKey && CAPSULES[options.capsuleKey] ? options.capsuleKey : keys[Math.floor(Math.random() * keys.length)];
+    const student = studentForCapsule(capsule);
+    if (!student) {
+      returnCapsule(capsule);
+      return;
+    }
     forgetLastJudgedRoll();
     const rollEvent = makeEvent('roll', 0, '');
-    rollEvent.capsuleKey = key;
+    rollEvent.capsuleKey = capsule.key;
     student.history.push(rollEvent);
     saveState();
     syncHeaderStats();
     rollModal = {
       studentId: student.id,
       eventIds: [rollEvent.id],
-      trigger: options.trigger || null,
-      source: options.source || 'claw',
-      capsuleKey: key,
+      trigger: $('#dropClawBtn', appEl),
+      capsule,
       phase: 'pending'
     };
     renderRollModal();
@@ -1962,12 +1957,12 @@
     const kicker = isPending ? '抓中扭蛋 · 请起立' : phase === 'correct' ? '回答正确' : '回答错误';
     const nameLen = Array.from(student.name).length;
     const longCls = nameLen > 8 ? ' roll-title--xlong' : nameLen > 4 ? ' roll-title--long' : '';
-    const studentSkinSet = studentSkin(student.id);
-    const hasStudentSkin = !!studentSkinSet;
+    const { key, skinId } = roll.capsule;
+    const skinSet = SKIN_SETS[skinId];
     const sub = isPending
       ? '老师来判定'
       : phase === 'correct' ? '星星 +1' : '不扣分，下次再来';
-    const capsuleHtml = `<div class="roll-capsule roll-capsule--${phase}${hasStudentSkin ? ' is-skinned' : ''}">${capsuleMarkup(roll.capsuleKey, 'roll-' + roll.capsuleKey, studentSkinSet ? studentSkinSet.setId : '')}${hasStudentSkin ? '<span class="roll-skin-badge">圣诞套装</span>' : ''}</div>`;
+    const capsuleHtml = `<div class="roll-capsule roll-capsule--${phase}${skinSet ? ' is-skinned' : ''}">${capsuleMarkup(key, 'roll-' + key, skinId)}${skinSet ? `<span class="roll-skin-badge">${esc(skinSet.name)}</span>` : ''}</div>`;
     const avatarHtml = isPending ? '' : `<span class="roll-avatar theme-${student.theme}">${esc(initialOf(student.name))}</span>`;
     const actionsHtml = isPending
       ? `<button type="button" class="btn btn--primary btn--wide" data-action="judge-correct">${icon('check')} 回答正确</button>
@@ -1994,19 +1989,18 @@
     const verdict = verdictArg === 'correct' ? 'correct' : 'wrong';
     const event = makeEvent(verdict, verdict === 'correct' ? 1 : 0, '');
     event.rollId = modal.eventIds[0] || null;
-    if (modal.capsuleKey && CAPSULES[modal.capsuleKey]) event.capsuleKey = modal.capsuleKey;
+    event.capsuleKey = modal.capsule.key;
     student.history.push(event);
     if (verdict === 'correct') student.points = Math.max(0, student.points + 1);
     lastJudgedRoll = {
       studentId: student.id,
       eventIds: modal.eventIds.concat(event.id),
-      capsuleKey: modal.capsuleKey,
       verdict
     };
     modal.phase = 'judged';
     lastJudgeAt = Date.now();
     saveState();
-    closeModal({ silent: true });
+    closeModal({ silent: true, skipReturn: true });
     resetCapsulePool();
     syncHeaderStats();
     focusElement($('#dropClawBtn', appEl));
@@ -2045,7 +2039,7 @@
 
   function undoLastRoll() {
     const record = lastJudgedRoll;
-    if (!record) return;
+    if (!record || machine?.busy) return;
     const student = getStudent(record.studentId);
     if (!student) {
       forgetLastJudgedRoll();
@@ -2065,6 +2059,7 @@
     lastJudgeAt = 0;
     saveState();
     forgetLastJudgedRoll();
+    resetCapsulePool();
     syncHeaderStats();
     focusElement($('#dropClawBtn', appEl));
     showToast(removedDelta > 0 ? '已撤销，退回 ' + removedDelta + ' 颗星' : '已撤销这次点名', {
@@ -2080,23 +2075,14 @@
     lastJudgeAt = 0;
     if (machine) {
       resetClawState(true);
-      mAfterReshuffle();
-        resetCapsulePool();
-        showToast('已随机打乱扭蛋池', { tone: 'dark', icon: 'dice', duration: 1800 });
+      machine.clawX = clampValue(machine.W / 2, machine.minX, machine.maxX);
+      resetCapsulePool({ fast: true });
+      showToast('正在打乱扭蛋池', { tone: 'dark', icon: 'dice', duration: 1300 });
     } else {
       renderApp({ keepScroll: true });
     }
   }
 
-  function mAfterReshuffle() {
-    if (!machine) return;
-    machine.bodies = [];
-    machine.field.innerHTML = '';
-    machine.clawX = clampValue(machine.W / 2, machine.minX, machine.maxX);
-    updateCastKicker();
-    initPile(buildPileKeys(currentCast(), machine.pileSize));
-    machine.idleSince = performance.now();
-  }
   // ============================================================
   // 5. 老师设置（名单、清空、确认）
   // ============================================================
@@ -2212,17 +2198,21 @@
     const points = Math.max(0, Math.round(Number(pointsInput && pointsInput.value) || 0));
     student.points = points;
     const setId = Object.keys(SKIN_SETS)[0] || 'xmas';
+    const previousSkinId = studentSkin(student.id)?.setId;
     if (skinInput && skinInput.checked) state.skins[student.id] = { setId, ownerId: student.id, at: Date.now() };
     else if (state.skins) delete state.skins[student.id];
     developerStudentId = student.id;
     saveState();
     pointsInput.value = points;
-    if (activeRoute.name === 'claw') syncHeaderStats();
-    else renderApp({ keepScroll: true, keepSettings: true });
+    if (activeRoute.name === 'claw') {
+      if (previousSkinId !== studentSkin(student.id)?.setId) resetCapsulePool();
+      syncHeaderStats();
+    } else renderApp({ keepScroll: true, keepSettings: true });
     showToast('开发者修改已保存', { tone: 'success', icon: 'check' });
   }
 
   function openSettingsModal(options = {}) {
+    if (rollModal || (machine?.busy && !machine.dropIn)) return;
     forgetLastJudgedRoll();
     if (machine) {
       machine.paused = true;
